@@ -649,6 +649,9 @@ details.ffold>*:not(summary){margin:8px 10px!important}
 .polf>div{padding:9px 11px;border-radius:12px;background:var(--card2);min-width:0}.polf small{display:block;color:var(--tx3);font-size:11px}.polf b{font-size:13.5px;overflow-wrap:anywhere}
 .flrow{cursor:pointer;padding:9px 0;border-top:1px solid var(--line)}.flrow:first-of-type{border-top:0}
 @media(max-width:700px){.polf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flscroll{max-height:420px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.flsug{gap:8px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}.flsug:first-child{border-top:0}
+@media(max-width:700px){.flscroll{max-height:60vh}.flsug .mid{flex-basis:100%!important}}
 </style></head>
 <body><div id="app"></div>
 <noscript>Please enable JavaScript to use BlueWave Finance.</noscript>
@@ -1077,7 +1080,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '5.1';
+const APP_VER = '5.1.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7137,8 +7140,15 @@ VIEWS.flat = () => {
     ${ln.disbursed && !live(P('me').bills).some(b => b.flatEmi) ? `<button class="btn sm pri mt" data-act="flEmi">＋ Add the EMI as a fixed payment</button>` : ''}</div>` : '';
   // suggestions from bank statements
   const words = (pr.match || []).map(w => compact(w)).filter(Boolean);
-  const sugg = words.length ? live(P('me').txns).filter(t => t.dir === 'dr' && !t.flatLine && words.some(w => compact(t.desc + ' ' + (t.payee || '')).includes(w))).slice(0, 8) : [];
-  const sugCard = sugg.length ? `<div class="card mt"><h3>✨ Possibly for the flat <small>from your bank statements</small></h3>${sugg.map(t => `<div class="row"><div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(t.payee || t.desc)}</div><div class="t2">${fmtDate(t.date)} · ${esc(accName('me', t.account))}</div></div><b class="num">${rs(t.amount)}</b><select class="inp" style="width:auto;max-width:160px" data-flsel="${t.id}"><option value="">Link to…</option>${L.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select><button class="btn sm" data-act="flLinkS" data-id="${t.id}">Link</button></div>`).join('')}</div>` : '';
+  const allS = words.length ? live(P('me').txns).filter(t => t.dir === 'dr' && !t.flatLine && words.some(w => compact(t.desc + ' ' + (t.payee || '')).includes(w))).sort((x, y) => y.date.localeCompare(x.date)) : [];
+  const showRm = !!VIEW.sub.flRm, fq = (VIEW.sub.flQ || '').toLowerCase().trim();
+  const rmN = allS.filter(t => t.flatNo).length;
+  const sugg = allS.filter(t => showRm ? t.flatNo : !t.flatNo).filter(t => !fq || [t.payee, t.desc, String(t.amount), fmtDate(t.date)].join(' ').toLowerCase().includes(fq));
+  const lineOpts = `<option value="">Link to…</option>${L.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}`;
+  const sugCard = allS.length ? `<div class="card mt"><h3>✨ Possibly for the flat <small>${showRm ? rmN + ' removed' : (allS.length - rmN) + ' found'} · from your bank statements</small><span class="sp"></span>${!showRm && sugg.length ? '<button class="btn sm ghost" data-act="flHideAll">✕ Hide all shown</button>' : ''}${rmN || showRm ? `<button class="btn sm ghost" data-act="flShowRm">${showRm ? '← Back to list' : 'Show removed (' + rmN + ')'}</button>` : ''}</h3>
+    <input class="inp srch" style="margin-bottom:8px" placeholder="🔎 Search name, amount or date…" value="${esc(VIEW.sub.flQ || '')}" data-act="flQ">
+    <div class="flscroll">${sugg.length ? sugg.map(t => `<div class="row flsug"><div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(t.payee || t.desc)}</div><div class="t2">${fmtDate(t.date)} · ${esc(accName('me', t.account))}</div></div><b class="num">${rs(t.amount)}</b>
+      ${showRm ? `<button class="btn sm" data-act="flRestore" data-id="${t.id}">↩ Restore</button>` : `<select class="inp" style="width:auto;max-width:150px" data-flsel="${t.id}">${lineOpts}</select><button class="btn sm" data-act="flLinkS" data-id="${t.id}">Link</button><button class="btn sm ghost" data-act="flNo" data-id="${t.id}" title="Not for the flat">✕</button>`}</div>`).join('') : `<div class="muted small" style="padding:10px">${showRm ? 'Nothing removed.' : fq ? 'No match for that search.' : 'All done — nothing left to check.'}</div>`}</div></div>` : '';
   const head = `<div class="flex" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><div><div class="b" style="font-size:16px">${esc(pr.name || 'HFC Aura 702')}</div><div class="muted small">${esc(pr.address || '')}${pr.seller ? ' · Seller: ' + esc(pr.seller) : ''}</div></div><span class="sp"></span><button class="btn sm" data-act="go" data-tab="stmts">📂 Documents</button></div>`;
   return `${head}${warn}${tiles}${bar}<div class="grid g21">${'<div>' + groups + '</div>'}<div>${donutC}${loanCard}</div></div>${tdsCard}${sugCard}`;
 };
@@ -7192,6 +7202,10 @@ function flCalcModal() {
     onMount: m => { const u = () => { const a = +$('#tc_a', m).value || 0, c = tdsCalc(a, +$('#tc_r', m).value || 0); $('#tc_o', m).textContent = `Basic ${rs(c.basic)}\nSurcharge 15%  ${rs(c.sur)}\nCess 4%  ${rs(c.cess)}\nTotal TDS  ${rs(c.total)}\nPay seller  ${rs(a - c.total)}`; }; $('#tc_a', m).oninput = u; $('#tc_r', m).oninput = u; u(); } });
 }
 Object.assign(ACT, {
+  flNo: el => { const t = P('me').txns.find(x => x.id === el.dataset.id); if (t) { t.flatNo = true; touch(t); save(); VIEW.keepScroll = true; rerender(); toast('Removed — “Show removed” brings it back'); } },
+  flRestore: el => { const t = P('me').txns.find(x => x.id === el.dataset.id); if (t) { delete t.flatNo; touch(t); save(); VIEW.keepScroll = true; rerender(); } },
+  flShowRm: () => { VIEW.sub.flRm = !VIEW.sub.flRm; VIEW.keepScroll = true; rerender(); },
+  flHideAll: () => { const ids = $$('[data-act=flNo]').map(b => b.dataset.id); confirmBox('Hide all ' + ids.length + ' shown?', 'They move to “Show removed”, where you can restore any of them.', 'Hide all', () => { ids.forEach(id => { const t = P('me').txns.find(x => x.id === id); if (t) { t.flatNo = true; touch(t); } }); save(); VIEW.keepScroll = true; rerender(); }); },
   flLine: el => flLineModal(el.dataset.id),
   flLineNew: el => flLineModal(null, el.dataset.g),
   flTds: el => flTdsModal(el.dataset.id),
@@ -7209,6 +7223,8 @@ function flLinkTx(tid, lineId) { const t = P('me').txns.find(x => x.id === tid);
   const sv = $('#t_save', m), old = sv.onclick; sv.onclick = () => { const v = $('#t_flat', m).value; old(); if ((t.flatLine || '') !== v) flLinkTx(t.id, v); }; }; }
 // Home: sanction expiry
 { const _ht = homeTodo; homeTodo = function () { const out = _ht(); try { const pr = flProj(), ln = pr && pr.loan; if (ln && ln.validTill && !ln.disbursed) { const left = daysBetween(today(), ln.validTill); if (left <= 30) out.unshift(['🏠', `Home-loan sanction ${left < 0 ? 'expired' : 'expires in ' + left + ' day' + (left === 1 ? '' : 's')}`, `${esc(ln.bank || 'Bank')} · ${fmtDate(ln.validTill)} — get it disbursed or ask for an extension`, `data-act="go" data-tab="flat"`, left <= 10 ? 'red' : 'amb', 'Open']); } } catch (e) { } return out; }; }
+
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.act === 'flQ') { VIEW.sub.flQ = el.value; clearTimeout(window.__flq); window.__flq = setTimeout(() => { const p = el.selectionStart; VIEW.keepScroll = true; rerender(); const n = $('[data-act=flQ]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (x) { } } }, 250); } });
 
 /* ============ v5.1 — 💼 Portfolio: stocks & MF, insurance, algo trading ============ */
 const PFP = () => VIEW.sub.pfWho || 'me';               // me | wife | both
