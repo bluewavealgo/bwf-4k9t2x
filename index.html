@@ -625,6 +625,25 @@ details.ffold>*:not(summary){margin:8px 10px!important}
   details.ifold>summary b{margin-left:auto;font-size:12px;color:var(--acc,#3b82f6)}
   details.ifold>.alert{margin:0!important;border:0;border-top:1px solid var(--line);border-radius:0 0 14px 14px}
 }
+/* ---- v5.0 folders ---- */
+.fdbar{margin-bottom:14px;padding:12px 14px}
+.fdchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}
+.fdchip{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card2);cursor:pointer;color:var(--tx)}
+.fdchip span{grid-row:1/3;font-size:22px}.fdchip b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fdchip small{color:var(--tx3);font-size:11px}
+.fdchip:hover{border-color:var(--acc)}
+@media(max-width:700px){.hide-sm{display:none}.fdchips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.frow>*{min-width:0}.modal .inp{max-width:100%;min-width:0}.modal select.inp{text-overflow:ellipsis}
+@media(max-width:700px){.frow{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.modal{overflow-x:hidden}}
+.mf{flex-wrap:wrap}.modal{max-width:100vw}
+@media(max-width:700px){.mf .btn{padding:8px 11px;font-size:13px}}
+@media(max-width:700px){
+  .bst thead{display:none}.bst,.bst tbody{display:block;width:100%}
+  .bst tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ck nm amt" "ck due act";gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .bst td{display:block;padding:0!important;border:0!important;min-width:0}
+  .bst td:first-child:has(input){grid-area:ck;align-self:center}
+  .bst td:nth-last-child(5){grid-area:nm}.bst td:nth-last-child(4){grid-area:amt}.bst td:nth-last-child(3){grid-area:due;font-size:12px}.bst td:nth-last-child(1){grid-area:act;align-self:center}
+}
+@media(max-width:700px){.top{gap:6px;padding-left:12px;padding-right:12px}.top>div{min-width:0;flex:0 1 auto;overflow:hidden}.top h1{max-width:none}}
 </style></head>
 <body><div id="app"></div>
 <noscript>Please enable JavaScript to use BlueWave Finance.</noscript>
@@ -1053,7 +1072,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '4.11';
+const APP_VER = '5.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1154,6 +1173,7 @@ const APP_COLOR = { PhonePe: '#a78bfa', GPay: '#60a5fa', Paytm: '#22d3ee', 'Amaz
 const CYCLES = { weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', halfyearly: 'Half-yearly', yearly: 'Yearly', once: 'One-time' };
 const CYCLE_MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
 const PAY_MODES = ['UPI', 'Auto-debit', 'Card', 'Net banking', 'Cash', 'NEFT/IMPS', 'Other'];
+const BILL_PAY = ['UPI', 'Auto-debit', 'Debit card', 'Amazon Pay ICICI credit card', 'Net banking', 'Cash', 'NEFT/IMPS', 'Other'];
 
 /* ---------- built-in categorisation rules (matched on compact upper-case narration) ---------- */
 const RULES_DR = [
@@ -1271,7 +1291,7 @@ function remarkOf(d) {
 const payeeKey = p => compact(p).replace(/[^A-Z]/g, '').slice(0, 24);
 
 /* ---------- state ---------- */
-const EMPTY_PROFILE = (name) => ({ name, accounts: [], txns: [], bills: [], friends: [], rules: [], budgets: [], goals: [], assets: [], voyages: [], members: [], loans: [], cats: [], payslips: [], invvals: [], docs: [], ships: [], payeeApp: {}, dismissed: [] });
+const EMPTY_PROFILE = (name) => ({ name, accounts: [], txns: [], bills: [], friends: [], rules: [], budgets: [], goals: [], assets: [], voyages: [], members: [], loans: [], cats: [], payslips: [], invvals: [], docs: [], ships: [], devices: [], folders: [], flat: [], holdings: [], policies: [], algos: [], payeeApp: {}, dismissed: [] });
 function seedState() {
   const t = nowIso();
   // fixed ids + an old timestamp, so every device creates the SAME built-in records and sync never doubles them
@@ -1627,7 +1647,7 @@ function accountBalance(profKey, accId) {
 }
 
 /* ---------- sync (manual, via the user's own Google Apps Script) ---------- */
-const COLL = ['accounts', 'txns', 'bills', 'friends', 'rules', 'budgets', 'goals', 'assets', 'voyages', 'members', 'loans', 'cats', 'payslips', 'invvals', 'docs', 'ships'];
+const COLL = ['accounts', 'txns', 'bills', 'friends', 'rules', 'budgets', 'goals', 'assets', 'voyages', 'members', 'loans', 'cats', 'payslips', 'invvals', 'docs', 'ships', 'devices', 'folders', 'flat', 'holdings', 'policies', 'algos'];
 const PROFS = ['me', 'wife', 'parents'];
 // money moving inside the household (not real spending when both profiles are combined)
 const hhSkip = t => catType(t.cat) === 'xfer' || t.cat === 'wife';
@@ -1651,7 +1671,7 @@ function dedupeSeeds() {
     const pr = S.profiles[k]; if (!pr) return;
     const uses = id => (pr.txns || []).filter(t => !t.deleted && t.account === id).length;
     const groups = {};
-    live(pr.accounts || []).forEach(a => { const g = [a.bank, a.type, a.name].join('|').toLowerCase(); (groups[g] = groups[g] || []).push(a); });
+    live(pr.accounts || []).forEach(a => { const g = [a.bank, a.type, String(a.name || '').replace(/^RB\s+/, '')].join('|').toLowerCase(); (groups[g] = groups[g] || []).push(a); });
     Object.values(groups).filter(g => g.length > 1).forEach(g => {
       const l4 = [...new Set(g.map(a => a.last4).filter(Boolean))]; if (l4.length > 1) return;   // genuinely different accounts
       g.sort((a, b) => uses(b.id) - uses(a.id) || (b.last4 ? 1 : 0) - (a.last4 ? 1 : 0) || a.id.localeCompare(b.id));
@@ -1685,6 +1705,8 @@ function mergeProfile(local, remote) {
     (remote[c] || []).forEach(r => { const l = map.get(r.id); if (!l || (r.updatedAt || '') > (l.updatedAt || '')) map.set(r.id, r); });
     local[c] = [...map.values()];
   });
+  Object.keys(remote).forEach(c => { if (COLL.includes(c) || !Array.isArray(remote[c]) || !remote[c].every(r => r && typeof r === 'object' && r.id)) return;
+    const map = new Map((local[c] || []).map(r => [r.id, r])); remote[c].forEach(r => { const l = map.get(r.id); if (!l || (r.updatedAt || '') > (l.updatedAt || '')) map.set(r.id, r); }); local[c] = [...map.values()]; });
   local.payeeApp = Object.assign({}, remote.payeeApp || {}, local.payeeApp || {});
   local.dismissed = [...new Set([...(remote.dismissed || []), ...(local.dismissed || [])])];
   return local;
@@ -1712,6 +1734,7 @@ async function runSync(onStep) {
   const { url, key } = S.settings.sync; if (!url || !key) throw new Error('Sync is not set up yet — open ⟳ Sync & Update.');
   for (const prof of PROFS) {
     onStep && onStep('Downloading ' + prof + '…');
+    if (prof === 'me') { try { devTouch(); } catch (e) { } }
     const pulled = await callScript({ key, action: 'pull', profile: prof });
     mergeProfile(P(prof), await openData(pulled.data));
     dedupeSeeds();
@@ -1720,6 +1743,8 @@ async function runSync(onStep) {
   }
   S.settings.sync.lastAt = nowIso(); S.settings.sync.lastDev = deviceName(); await persist();
 }
+function devId() { if (!S.settings.devId) S.settings.devId = 'dev_' + uid(); return S.settings.devId; }
+function devTouch() { const me = P('me'); me.devices = me.devices || []; let d = me.devices.find(x => x.id === devId()); if (!d) { d = { id: devId(), name: S.settings.devName || deviceName(), firstAt: nowIso() }; me.devices.push(d); } d.lastSync = nowIso(); d.ver = APP_VER; d.kind = deviceName(); if (S.settings.devName) d.name = S.settings.devName; touch(d); }
 function deviceName() { const u = navigator.userAgent; return /iPad|Macintosh/.test(u) && 'ontouchend' in document ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : 'Computer'; }
 const APPS_SCRIPT = `// BlueWave Finance — personal sync v2 (paste into script.google.com)
 // 1) Change SECRET below to your own long password (same one you type in the app).
@@ -1929,7 +1954,7 @@ function render() {
 function rerender() { VIEW.keepScroll = true; render(); }
 
 /* ---------- reusable bits ---------- */
-const accName = (profKey, id) => { const a = P(profKey).accounts.find(x => x.id === id); return a ? a.name : '—'; };
+const accName = (profKey, id) => { if (id === 'x_abbdc') return 'ABB SBI debit card'; const a = P(profKey).accounts.find(x => x.id === id); return a ? a.name : '—'; };
 function accOptions(profKey, sel, withNone = true) { return (withNone ? `<option value="">—</option>` : '') + P(profKey).accounts.filter(a => !a.deleted && (a.type !== 'UPI app' || a.id === sel)).map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.name)}${a.last4 ? ' ··' + a.last4 : ''}${a.status === 'closed' ? ' (closed)' : ''}</option>`).join(''); }
 function catOptions(sel, types = ['exp', 'inv', 'inc', 'xfer']) { return types.map(ty => `<optgroup label="${{ exp: 'Expenses', inv: 'Investments (not counted as spending)', inc: 'Income', xfer: 'Transfers (not counted)' }[ty]}">` + CATS.filter(c => c[3] === ty).map(c => `<option value="${c[0]}" ${c[0] === sel ? 'selected' : ''}>${c[2]} ${c[1]}</option>`).join('') + '</optgroup>').join('') + (types.includes('exp') ? '' : `<optgroup label="${esc(wifeName())}"><option value="wife" ${sel === 'wife' ? 'selected' : ''}>👩 Received from ${esc(wifeName())} (reduces ${esc(wifeName())} expense)</option></optgroup>`); }
 function appOptions(sel) { return `<option value="">Unknown</option>` + UPI_APPS.map(a => `<option ${a === sel ? 'selected' : ''}>${a}</option>`).join(''); }
@@ -2534,13 +2559,15 @@ function billModal(id, kind, preset) {
   <div class="fld"><label>Repeats</label><select class="inp" id="b_cyc">${Object.entries(CYCLES).map(([k, l]) => `<option value="${k}" ${d.cycle === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div class="fld"><label>Next due date</label><input class="inp" id="b_due" type="date" value="${esc(d.nextDue)}"></div></div>
   <div class="frow"><label class="chk"><input type="checkbox" id="b_var" ${d.variable ? 'checked' : ''}> Amount changes each time</label><label class="chk"><input type="checkbox" id="b_auto" ${d.autopay ? 'checked' : ''}> Auto-debit / auto-pay</label>${isSub ? `<label class="chk"><input type="checkbox" id="b_unused" ${d.unused ? 'checked' : ''}> I hardly use it</label>` : ''}</div>
-  <div class="frow"><div class="fld"><label>Pay by</label><select class="inp" id="b_meth">${PAY_MODES.map(m => `<option ${d.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
-  <div class="fld"><label>From account</label><select class="inp" id="b_acc">${accOptions('me', d.account)}</select></div>
-  <div class="fld"><label>Paid for</label><select class="inp" id="b_for"><option value="">${esc(S.settings.meName)} (own)</option><option value="parents" ${d.forWho === 'parents' ? 'selected' : ''}>👪 ${esc(S.settings.parentsName || 'Parents')}</option></select></div>
+  <div class="frow"><div class="fld"><label>Pay by</label><select class="inp" id="b_meth">${[...BILL_PAY, ...(d.method && !BILL_PAY.includes(d.method) ? [d.method] : [])].map(m => `<option ${d.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+  <div class="fld"><label>From account</label><select class="inp" id="b_acc">${accOptions('me', d.account)}<option value="x_abbdc" ${d.account === 'x_abbdc' ? 'selected' : ''}>💳 ABB SBI debit card</option></select></div>
+  <div class="fld"><label>Paid for</label><select class="inp" id="b_for"><option value="">${esc(S.settings.meName)} (own)</option><option value="parents" ${d.forWho === 'parents' ? 'selected' : ''}>👪 ${esc(S.settings.parentsName || 'Parents')}</option><option value="abb" ${d.forWho === 'abb' ? 'selected' : ''}>👩 ${esc(wifeName())}</option></select></div>
   <div class="fld"><label>Status</label><select class="inp" id="b_st">${[['active', 'Active'], ['paused', 'Paused'], ['cancelled', 'Cancelled'], ['done', 'Done']].map(([k, l]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
   <div class="frow"><div class="fld"><label>Consumer / account no.</label><input class="inp" id="b_cno" value="${esc(d.consumerNo)}"></div>
   <div class="fld"><label>Website / app link</label><input class="inp" id="b_url" value="${esc(d.url)}" placeholder="https://"></div>
   ${isSub ? `<div class="fld"><label>Free trial ends</label><input class="inp" id="b_trial" type="date" value="${esc(d.trialEnd)}"></div>` : ''}</div>
+  <div class="frow"><div class="fld"><label>📧 Email linked to it</label><input class="inp" id="b_mail" list="bwf_mails" value="${esc(d.email || '')}" placeholder="the email you signed up with" autocomplete="off"></div>
+  <div class="fld"><label>📱 Mobile number linked to it</label><input class="inp" id="b_mob" list="bwf_mobs" value="${esc(d.mobile || '')}" placeholder="registered mobile number" inputmode="tel" autocomplete="off"></div></div>${contactLists()}
   <div class="fld" style="margin-bottom:10px"><label>Word in bank statement (to auto-match payments)</label><input class="inp" id="b_match" value="${esc(d.match)}" placeholder="e.g. TRADETRON, VODAFONE IDEA, AXIS MAX LIFE"></div>
   <div class="fld"><label>Notes</label><textarea class="inp" id="b_notes" rows="2">${esc(d.notes)}</textarea></div>
   ${b && (b.priceLog || []).length ? `<div class="sec">Price changes</div>${b.priceLog.map(p => `<div class="small">${fmtDate(p.date)}: ${rs(p.from)} → <b>${rs(p.to)}</b></div>`).join('')}` : ''}
@@ -2551,13 +2578,13 @@ function billModal(id, kind, preset) {
         if (k === 'fixed') { if (b) { billMove(b.id, 'fixed'); save(); fixedModal(b.id); rerender(); } else fixedModal(null, vals); return; }
         vals.cat = kindCat(vals.cat, k); billModal(id, k, Object.assign(vals, { kind: k })); };
       if ($('#b_dup', m)) $('#b_dup', m).onclick = () => billDuplicate(b.id);
-      const collect = () => ({ name: $('#b_name', m).value.trim(), kind: $('#b_kind', m).value, cat: $('#b_cat', m).value, amount: +$('#b_amt', m).value || 0, cycle: $('#b_cyc', m).value, nextDue: $('#b_due', m).value, variable: $('#b_var', m).checked, autopay: $('#b_auto', m).checked, unused: $('#b_unused', m) ? $('#b_unused', m).checked : false, method: $('#b_meth', m).value, account: $('#b_acc', m).value, status: $('#b_st', m).value, consumerNo: $('#b_cno', m).value.trim(), url: $('#b_url', m).value.trim(), trialEnd: $('#b_trial', m) ? $('#b_trial', m).value : '', match: $('#b_match', m).value.trim(), notes: $('#b_notes', m).value, forWho: $('#b_for', m).value });
+      const collect = () => ({ email: $('#b_mail', m) ? $('#b_mail', m).value.trim() : (d.email || ''), mobile: $('#b_mob', m) ? $('#b_mob', m).value.trim() : (d.mobile || ''), name: $('#b_name', m).value.trim(), kind: $('#b_kind', m).value, cat: $('#b_cat', m).value, amount: +$('#b_amt', m).value || 0, cycle: $('#b_cyc', m).value, nextDue: $('#b_due', m).value, variable: $('#b_var', m).checked, autopay: $('#b_auto', m).checked, unused: $('#b_unused', m) ? $('#b_unused', m).checked : false, method: $('#b_meth', m).value, account: $('#b_acc', m).value, status: $('#b_st', m).value, consumerNo: $('#b_cno', m).value.trim(), url: $('#b_url', m).value.trim(), trialEnd: $('#b_trial', m) ? $('#b_trial', m).value : '', match: $('#b_match', m).value.trim(), notes: $('#b_notes', m).value, forWho: $('#b_for', m).value });
       $('#b_save', m).onclick = () => {
         const v = collect(); if (!v.name) { toast('Give it a name'); return; } if (!v.nextDue) { toast('Set the next due date'); return; }
         if (b && v.kind !== b.kind) b.kindSet = true;
         if (b) { if (+b.amount !== v.amount && b.amount) { b.priceLog = b.priceLog || []; b.priceLog.push({ date: today(), from: b.amount, to: v.amount }); } Object.assign(b, v); touch(b); }
         if (b && b.forWho !== undefined) live(P('me').txns).filter(t => t.billId === b.id).forEach(t => { t.for = v.forWho; touch(t); });
-        if (!b) { const nb = touch(Object.assign({ id: uid(), payments: [], priceLog: [] }, v)); if (!nb.match) nb.match = nb.name; P('me').bills.push(nb); linkBills('me', live(P('me').txns).filter(t => t.date >= addDays(nb.nextDue, -40))); }
+        if (!b) { const nb = touch(Object.assign({ id: uid(), payments: [], priceLog: [], folders: d.folders || [] }, v)); if (!nb.match) nb.match = nb.name; P('me').bills.push(nb); linkBills('me', live(P('me').txns).filter(t => t.date >= addDays(nb.nextDue, -40))); }
         save(); closeModal(); render(); toast('Saved');
       };
       if (b) { $('#b_del', m).onclick = () => confirmBox('Delete ' + esc(b.name) + '?', 'Its payment history will be removed too.', 'Delete', () => { removeRec(P('me').bills, b.id); save(); render(); }, true); $('#b_ics', m).onclick = () => download(b.name.replace(/\W+/g, '_') + '.ics', icsFor([b]), 'text/calendar'); }
@@ -3842,7 +3869,7 @@ function fixedModal(id, preset) {
         const v = val(); if (!v.name) { toast('Give it a name'); return; } if (!v.amount) { toast('Enter the amount'); return; } if (!v.nextDue && v.status === 'active') { toast('Set the next debit date'); return; }
         if (!v.match) v.match = v.provider || v.name;
         if (b) { if (b.amount && +b.amount !== v.amount) { b.priceLog = b.priceLog || []; b.priceLog.push({ date: today(), from: b.amount, to: v.amount }); } Object.assign(b, v); touch(b); }
-        else { const nb = touch(Object.assign({ id: uid(), payments: [], priceLog: [] }, v)); P('me').bills.push(nb); linkBills('me', live(P('me').txns).filter(t => t.date >= addDays(nb.nextDue, -40))); }
+        else { const nb = touch(Object.assign({ id: uid(), payments: [], priceLog: [], folders: d.folders || [] }, v)); P('me').bills.push(nb); linkBills('me', live(P('me').txns).filter(t => t.date >= addDays(nb.nextDue, -40))); }
         save(); closeModal(); render(); toast('Saved');
       };
       if (b) { $('#fx_dup', m).onclick = () => billDuplicate(b.id); $('#fx_mv', m).onclick = () => billMenu(b.id); }
@@ -4740,11 +4767,17 @@ VIEWS.syncup = () => {
     <li>Open <b>script.google.com</b> → New project.</li><li>Paste the code below and change <code>SECRET</code> to your own password → 💾 Save.</li><li>Deploy → New deployment → <b>Web app</b> → Execute as <b>Me</b> → Who has access <b>Anyone</b> → Deploy → Authorize.</li><li>Copy the Web app link and the SECRET into boxes 1 and 2. Choose an encryption password for box 3.</li><li>Do the same on your other devices, tap 🔌 Test connection, then ⟳ Sync.</li>
     <li>Changed the script later? Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy (the link stays the same).</li></ol>
     <div class="code" id="gsCode">${esc(APPS_SCRIPT)}</div><button class="btn sm mt" data-act="copyScript">📋 Copy script</button></details></div>`;
-  const order = `<div class="card"><h3>📋 Best order with two devices</h3><ol class="small" style="color:var(--tx2);padding-left:18px;margin:0">
-    <li>Update the app on <b>both</b> devices (top card).</li><li>On the device with the newest work (e.g. where you imported statements): <b>Sync</b>.</li><li>On the other device: <b>Sync</b>.</li><li>Back on the first device: <b>Sync</b> once more — now both match.</li></ol></div>`;
-  return `<div class="grid g2">${upd}${status}</div><div class="grid g21 mt">${setup}${order}</div>`;
+  const order = `<div class="card"><h3>📋 Best order with all your devices <small>laptop · phone · iPad</small></h3><ol class="small" style="color:var(--tx2);padding-left:18px;margin:0">
+    <li>Update the app on <b>all your devices</b> — laptop, Android phone and iPad (top card).</li><li>On the device with the newest work (e.g. where you imported statements): <b>Sync</b>.</li><li>Then on each of the other devices, one by one: <b>Sync</b>.</li><li>Back on the first device: <b>Sync</b> once more — now all of them match.</li></ol>
+    <div class="small muted mt">Tip: a device that is still on an old version can’t see newer sections — always update it first.</div></div>`;
+  const td_ = today(), devs = live(P('me').devices || []).sort((a, b) => (b.lastSync || '').localeCompare(a.lastSync || ''));
+  const devCard = `<div class="card mt"><h3>💻 Your devices <small>${devs.length || 'none yet'} · updated each time you sync</small><span class="sp"></span><button class="btn sm ghost" data-act="devRename">✏️ Name this device</button></h3>
+    ${devs.length ? devs.map(d => { const ago = d.lastSync ? daysBetween(d.lastSync.slice(0, 10), td_) : null, me_ = d.id === S.settings.devId, old = d.ver && d.ver !== APP_VER;
+      return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span class="itile" style="--ic:${me_ ? '#10b981' : '#6ea8ff'}">${/iPad|tablet/i.test(d.kind || '') ? '📱' : /phone/i.test(d.kind || '') ? '📱' : '💻'}</span><div class="mid" style="flex:1"><div class="t1"><b>${esc(d.name)}</b>${me_ ? ' <span class="pill grn" style="font-size:10px">this device</span>' : ''}</div><div class="t2">${esc(d.kind || '')} · app v${esc(d.ver || '?')}${old ? ' <span class="pill amb" style="font-size:10px">update it</span>' : ''}</div></div><div class="r" style="text-align:right"><b class="${ago != null && ago > 30 ? 'dr' : ''}">${d.lastSync ? (ago === 0 ? 'today' : ago === 1 ? 'yesterday' : ago + ' days ago') : '—'}</b><div class="t2">${d.lastSync ? fmtDate(d.lastSync.slice(0, 10)) + ' ' + new Date(d.lastSync).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}</div></div></div>`; }).join('') : '<div class="muted small">Press Sync on each device once — it will appear here with its last sync time.</div>'}</div>`;
+  return `<div class="grid g2">${upd}${status}</div>${devCard}<div class="grid g21 mt">${setup}${order}</div>`;
 };
 Object.assign(ACT, {
+  devRename: () => { const cur = S.settings.devName || deviceName(); modal('✏️ Name this device', `<div class="fld"><label>Name</label><input class="inp" id="dv_n" value="${esc(cur)}" placeholder="e.g. Laptop, Android phone, iPad"></div><div class="small muted mt">Shown in “Your devices” on all your devices after the next sync.</div>`, `<button class="btn pri" id="dv_s">Save</button>`, { onMount: m => { $('#dv_s', m).onclick = () => { S.settings.devName = $('#dv_n', m).value.trim() || deviceName(); try { devTouch(); } catch (e) { } save(); closeModal(); rerender(); toast('Saved — sync to show it on other devices'); }; } }); },
   updCheck: () => checkLatest(false),
   updNow: () => applyUpdate(),
   syncTest: async () => {
@@ -6903,6 +6936,141 @@ ACT.hSnap = () => snapModal();
 { const old = VIEWS.dashboard;
   VIEWS.dashboard = () => old().replace('<div class="hctl">', '<div class="hctl"><button class="btn sm" data-act="hSnap" title="One-page PDF of this view">📄 PDF</button>');
 }
+
+/* ============ v5.0 — Bills & Subscriptions in one place, folders, RB accounts ============ */
+// emails & mobile numbers already saved for anyone (for the subscription edit page)
+function contactLists() {
+  const ph = new Set(), em = new Set();
+  PROFS.forEach(k => live(P(k).members || []).forEach(m => { (m.phones || []).forEach(p => p.number && ph.add(String(p.number).trim())); (m.emails || []).forEach(e => (e.email || e.value) && em.add(String(e.email || e.value).trim())); }));
+  live(P('me').bills).forEach(b => { b.mobile && ph.add(b.mobile); b.email && em.add(b.email); });
+  return `<datalist id="bwf_mobs">${[...ph].map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="bwf_mails">${[...em].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+}
+// "RB" in front of every one of my accounts, everywhere (ABB's stay as they are)
+function rbPrefix() {
+  let ch = 0; live(P('me').accounts || []).forEach(a => { if (a.name && !/^RB\s/.test(a.name)) { a.name = 'RB ' + a.name; touch(a); ch++; } }); return ch;
+}
+{ const _mg = migrate; migrate = function () { const r = _mg.apply(this, arguments); try { if (rbPrefix()) persist && persist(); } catch (e) { } return r; }; }
+{ const _rs = runSync; runSync = async function () { const r = await _rs.apply(this, arguments); try { if (rbPrefix()) save(); } catch (e) { } return r; }; }
+// the ABB debit card can be chosen as "From account" for fixed payments too
+{ const _fm = fixedModal; fixedModal = function (id, preset) { _fm(id, preset); const s = $('#mask #fx_ac'); if (s && !s.querySelector('[value=x_abbdc]')) { const b = id && P('me').bills.find(x => x.id === id); s.insertAdjacentHTML('beforeend', `<option value="x_abbdc" ${(b && b.account === 'x_abbdc') || (preset && preset.account === 'x_abbdc') ? 'selected' : ''}>💳 ABB SBI debit card</option>`); } }; }
+
+/* ---------- folders ---------- */
+const FD = () => live(P('me').folders || []);
+const fdKids = pid => FD().filter(f => (f.parent || '') === (pid || '')).sort((a, b) => a.name.localeCompare(b.name));
+function fdPath(id) { const out = []; let f = FD().find(x => x.id === id), g = 0; while (f && g++ < 10) { out.unshift(f); f = FD().find(x => x.id === f.parent); } return out; }
+function fdAllIds(id) { const out = [id]; fdKids(id).forEach(k => out.push(...fdAllIds(k.id))); return out; }
+const fdItems = (id, list) => { const ids = fdAllIds(id); return list.filter(b => (b.folders || []).some(x => ids.includes(x))); };
+function fdTreeOpts(sel, skip) { const out = []; const walk = (pid, d) => fdKids(pid).forEach(f => { if (f.id === skip) return; out.push(`<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${'  '.repeat(d)}${d ? '└ ' : ''}${esc(f.name)}</option>`); walk(f.id, d + 1); }); walk('', 0); return out.join(''); }
+function folderModal(id, parent) {
+  const f = id ? FD().find(x => x.id === id) : null;
+  modal(f ? '✏️ Folder' : '📁 New folder', `<div class="fld"><label>Folder name</label><input class="inp" id="fd_n" value="${esc(f ? f.name : '')}" placeholder="e.g. Mobile recharge, Trading, Parents"></div>
+    <div class="fld mt"><label>Inside</label><select class="inp" id="fd_p"><option value="">— top level —</option>${fdTreeOpts(f ? f.parent : parent, f && f.id)}</select></div>
+    <div class="fld mt"><label>Icon</label><div class="flex" style="gap:6px;flex-wrap:wrap" id="fd_ic">${['📁', '📱', '📈', '🏠', '👪', '👩', '💡', '🎬', '🛡️', '🚗', '💼', '🎓', '🌐', '⚡'].map(i => `<button class="btn sm ${(f ? f.icon : '📁') === i ? 'pri' : ''}" data-ic="${i}">${i}</button>`).join('')}</div></div>`,
+    `${f ? '<button class="btn dan" id="fd_d">Delete</button>' : ''}<span style="flex:1"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="fd_s">Save</button>`, {
+    onMount: m => {
+      let icon = f ? f.icon || '📁' : '📁';
+      $$('[data-ic]', m).forEach(b => b.onclick = () => { icon = b.dataset.ic; $$('[data-ic]', m).forEach(x => x.classList.toggle('pri', x === b)); });
+      $('#fd_s', m).onclick = () => { const name = $('#fd_n', m).value.trim(); if (!name) { toast('Give it a name'); return; } const me = P('me'); me.folders = me.folders || [];
+        if (f) { Object.assign(f, { name, parent: $('#fd_p', m).value, icon }); touch(f); } else { const nf = touch({ id: 'fd_' + uid(), name, parent: $('#fd_p', m).value, icon }); me.folders.push(nf); VIEW.sub.bsF = nf.id; }
+        save(); closeModal(); rerender(); toast('Folder saved'); };
+      if (f) $('#fd_d', m).onclick = () => confirmBox('Delete folder “' + esc(f.name) + '”?', 'Its sub-folders are deleted too. The bills and subscriptions inside are <b>not</b> deleted — they just leave the folder.', 'Delete', () => {
+        const ids = fdAllIds(f.id); ids.forEach(i => { const x = P('me').folders.find(y => y.id === i); if (x) { x.deleted = true; touch(x); } });
+        live(P('me').bills).forEach(b => { if ((b.folders || []).some(x => ids.includes(x))) { b.folders = b.folders.filter(x => !ids.includes(x)); touch(b); } });
+        if (ids.includes(VIEW.sub.bsF)) VIEW.sub.bsF = ''; save(); rerender(); }, true);
+    } });
+}
+// choose folders for one or several items (an item can be in more than one folder)
+function pickFolders(ids) {
+  const items = ids.map(i => P('me').bills.find(b => b.id === i)).filter(Boolean); if (!items.length) return;
+  const has = fid => items.filter(b => (b.folders || []).includes(fid)).length;
+  const walk = (pid, d) => fdKids(pid).map(f => { const n = has(f.id); return `<label class="chk" style="margin:4px 0 4px ${d * 22}px"><input type="checkbox" data-fd="${f.id}" ${n === items.length ? 'checked' : ''} ${n && n < items.length ? 'data-mixed="1"' : ''}> ${f.icon || '📁'} ${esc(f.name)}${n && n < items.length ? ' <span class="muted small">(' + n + ' of ' + items.length + ')</span>' : ''}</label>` + walk(f.id, d + 1); }).join('');
+  const tree = walk('', 0);
+  modal('📁 Folders — ' + (items.length === 1 ? esc(items[0].name) : items.length + ' items'), `${tree || '<div class="muted small">No folders yet.</div>'}<div class="mt"><button class="btn sm" id="pf_new">＋ New folder</button></div><div class="small muted mt">Tick every folder it belongs to — one item can be in several (e.g. Jio in “Mobile recharge” and “Parents”).</div>`,
+    `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="pf_s">Save</button>`, {
+    onMount: m => {
+      $$('[data-mixed]', m).forEach(x => x.indeterminate = true);
+      $('#pf_new', m).onclick = () => { closeModal(); folderModal(null, VIEW.sub.bsF || ''); };
+      $('#pf_s', m).onclick = () => {
+        $$('[data-fd]', m).forEach(x => { if (x.indeterminate) return; items.forEach(b => { const s = new Set(b.folders || []); x.checked ? s.add(x.dataset.fd) : s.delete(x.dataset.fd); const arr = [...s]; if (arr.join() !== (b.folders || []).join()) { b.folders = arr; touch(b); } }); });
+        VIEW.sub.bsSel = []; VIEW.sub.bsPick = false; save(); closeModal(); rerender(); toast('Folders updated');
+      };
+    } });
+}
+
+/* ---------- the combined page ---------- */
+const BS_TY = [['all', 'See all'], ['bill', '🧾 Bills'], ['sub', '🔁 Subscriptions'], ['fixed', '🔒 Fixed']];
+VIEWS.bs = () => {
+  const me = P('me'), td = today(), ty = VIEW.sub.bsTy || 'all', st = VIEW.sub.bsSt || 'active', fid = VIEW.sub.bsF || '', q = (VIEW.sub.bsQ || '').toLowerCase().trim(), pick = !!VIEW.sub.bsPick, sel = new Set(VIEW.sub.bsSel || []);
+  if (fid && !FD().some(f => f.id === fid)) VIEW.sub.bsF = '';
+  const all = live(me.bills);
+  let list = all.filter(b => ty === 'all' || typeOfBill(b) === ty);
+  if (fid) list = fdItems(fid, list);
+  if (st !== 'all') list = list.filter(b => st === 'active' ? b.status === 'active' : b.status !== 'active');
+  if (q) list = list.filter(b => [b.name, b.provider, b.consumerNo, b.email, b.mobile, b.notes, catName(b.cat)].join(' ').toLowerCase().includes(q));
+  list.sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) || (a.nextDue || '9').localeCompare(b.nextDue || '9'));
+  const act = list.filter(b => b.status === 'active'), month = act.reduce((s, b) => s + monthlyEq(b), 0);
+  const cnt = k => all.filter(b => b.status === 'active' && (k === 'all' || typeOfBill(b) === k) && (!fid || fdItems(fid, [b]).length)).length;
+  // folder bar
+  const path = fid ? fdPath(fid) : [];
+  const chips = (fid ? fdKids(fid) : fdKids('')).map(f => { const n = fdItems(f.id, all.filter(b => b.status === 'active')); return `<button class="fdchip" data-act="bsF" data-v="${f.id}"><span>${f.icon || '📁'}</span><b>${esc(f.name)}</b><small>${n.length} · ${rsShort(n.reduce((s, b) => s + monthlyEq(b), 0))}/mo${fdKids(f.id).length ? ' · ' + fdKids(f.id).length + ' sub' : ''}</small></button>`; }).join('');
+  const folderBar = `<div class="card fdbar"><div class="flex" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <button class="btn sm ${fid ? 'ghost' : 'pri'}" data-act="bsF" data-v="">📂 All items</button>${path.map((f, i) => `<span class="muted">›</span><button class="btn sm ${i === path.length - 1 ? 'pri' : 'ghost'}" data-act="bsF" data-v="${f.id}">${f.icon || '📁'} ${esc(f.name)}</button>`).join('')}
+      <span class="sp"></span>${fid ? `<button class="btn sm ghost" data-act="bsFEdit" data-id="${fid}">✏️ Rename</button><button class="btn sm" data-act="bsFNew" data-p="${fid}">＋ Sub-folder</button>` : `<button class="btn sm" data-act="bsFNew" data-p="">＋ New folder</button>`}</div>
+    ${chips ? `<div class="fdchips">${chips}</div>` : !fid && !FD().length ? '<div class="muted small" style="margin-top:8px">Make folders like “Mobile recharge” or “Trading”, then put bills and subscriptions in them (⋯ on a row, or “Select”). Folders can have sub-folders.</div>' : ''}</div>`;
+  const head = `<div class="grid g4">${kpi(fid ? '📁 In this folder' : 'Active', act.length, ty === 'all' ? `${cnt('bill')} bills · ${cnt('sub')} subs · ${cnt('fixed')} fixed` : '')}${kpi('Per month', rs(month), 'monthly equivalent', 'acc')}${kpi('Per year', rs(month * 12), '', 'vio')}${kpi('Overdue', act.filter(b => b.nextDue && b.nextDue < td).length, '', act.some(b => b.nextDue && b.nextDue < td) ? 'red' : '')}</div>`;
+  const ctl = `<div class="flex mt" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><div class="seg">${BS_TY.map(([k, l]) => `<button class="${ty === k ? 'on' : ''}" data-act="bsTy" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="seg">${[['active', 'Active'], ['inactive', 'Paused / done'], ['all', 'All']].map(([k, l]) => `<button class="${st === k ? 'on' : ''}" data-act="bsSt" data-v="${k}">${l}</button>`).join('')}</div>
+    <input class="inp srch" style="flex:1;min-width:160px" placeholder="🔎 Search name, email, mobile…" value="${esc(VIEW.sub.bsQ || '')}" data-act="bsQ">
+    <button class="btn sm ${pick ? 'pri' : ''}" data-act="bsPick">${pick ? '✕ Done' : '☑ Select'}</button>
+    <button class="btn sm" data-act="editBill" data-kind="bill">＋ Bill</button><button class="btn sm" data-act="editBill" data-kind="sub">＋ Subscription</button><button class="btn sm" data-act="bsAddFixed">＋ Fixed</button></div>
+    ${pick ? `<div class="alert acc" style="margin-bottom:10px">☑ <div><b>${sel.size}</b> selected</div><span class="sp"></span><button class="btn sm" data-act="bsSelAll">Select all ${list.length}</button><button class="btn sm pri" data-act="bsToFolder" ${sel.size ? '' : 'disabled'}>📁 Add to folder…</button></div>` : ''}`;
+  const TY = { bill: ['🧾', 'Bill', ''], sub: ['🔁', 'Subscription', 'acc'], fixed: ['🔒', 'Fixed', 'vio'] };
+  const rows = list.map(b => {
+    const t = typeOfBill(b), s = b.status === 'active' ? billStatus(b) : { cls: '', txt: b.status === 'done' ? 'Done' : b.status === 'paused' ? 'Paused' : 'Cancelled' };
+    const fds = (b.folders || []).map(i => FD().find(f => f.id === i)).filter(Boolean);
+    return `<tr class="clk" ${pick ? `data-act="bsSel" data-id="${b.id}"` : `data-act="editBill" data-id="${b.id}"`}>
+      ${pick ? `<td style="width:30px"><input type="checkbox" ${sel.has(b.id) ? 'checked' : ''} style="pointer-events:none"></td>` : ''}
+      <td><div class="flex" style="flex-wrap:nowrap"><span style="font-size:18px">${catIcon(b.cat)}</span><div style="min-width:0"><div class="b">${esc(b.name)}${b.forWho === 'parents' ? ' <span class="pill vio">👪</span>' : b.forWho === 'abb' ? ' <span class="pill vio">👩 ' + esc(wifeName()) + '</span>' : ''}</div>
+        <div class="small muted"><span class="pill ${TY[t][2]}" style="font-size:10px">${TY[t][0]} ${TY[t][1]}</span> ${esc(catName(b.cat))}${fds.map(f => ` <span class="pill" style="font-size:10px">${f.icon || '📁'} ${esc(f.name)}</span>`).join('')}</div>
+        ${b.email || b.mobile ? `<div class="small muted">${b.email ? '📧 ' + esc(b.email) : ''}${b.email && b.mobile ? ' · ' : ''}${b.mobile ? '📱 ' + esc(b.mobile) : ''}</div>` : ''}</div></div></td>
+      <td class="ra num b">${rs(b.amount)}<div class="small muted">${esc(CYCLES[b.cycle] || '')}</div></td>
+      <td>${b.nextDue ? fmtDate(b.nextDue) : '—'}<div><span class="pill ${s.cls}">${s.txt}</span></div></td>
+      <td class="hide-sm"><div class="small">${b.autopay ? '<span class="pill acc">Auto</span> ' : ''}${esc(b.method || '')}</div><div class="muted small">${b.account ? esc(accName('me', b.account)) : ''}</div></td>
+      <td class="ra" style="white-space:nowrap">${!pick && b.status === 'active' ? `<button class="btn sm" data-act="payBill" data-id="${b.id}" data-prof="me">Paid</button>` : ''}${!pick ? `<button class="btn sm ghost" data-act="bsMenu" data-id="${b.id}" title="Move, folders, duplicate">⋯</button>` : ''}</td></tr>`;
+  }).join('');
+  const table = list.length ? `<div class="tblw"><table class="t bst"><thead><tr>${pick ? "<th></th>" : ""}<th>Name</th><th class="ra">Amount</th><th>Next due</th><th class="hide-sm">Payment</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : `<div class="card">${emptyBox(fid ? '📁' : '🧾', fid ? 'Nothing in this folder yet' : 'Nothing here', fid ? 'Use ⋯ on any row, or “Select”, to add items to this folder.' : 'Add a bill, subscription or fixed payment.')}</div>`;
+  // chart: next months (only on the full list)
+  let chart = '';
+  if (act.length) { const ms = nextMonths(nMonths()); chart = `<div class="card mt"><h3>📅 Coming months <small>${fid ? 'this folder' : ty === 'all' ? 'everything' : BS_TY.find(x => x[0] === ty)[1]}</small></h3>${barChart(ms.map(shortM), [{ name: 'Due', color: '#06b6d4', values: dueByMonth(act, ms) }], { h: 170 })}</div>`; }
+  return `${folderBar}${head}${chart}${ctl}${table}`;
+};
+TITLES.bs = 'Bills & Subscriptions';
+// one menu entry instead of two
+[NAV, MORE_TILES].forEach(L => { const i = L.findIndex(n => n[0] === 'bills'); if (i >= 0) { if (L === NAV) L[i] = ['bs', 'Bills & Subscriptions', '🧾']; else L[i] = ['bs', '🧾', 'Bills & Subscriptions', '#ef4444']; } const j = L.findIndex(n => n[0] === 'subs'); if (j >= 0) L.splice(j, 1); });
+// old links to the separate pages land here with the right filter
+{ const _go = ACT.go; ACT.go = (el, e) => { const t = el.dataset.tab; if (t === 'bills' || t === 'subs') { VIEW.sub.bsTy = t === 'subs' ? 'sub' : 'bill'; el = { dataset: Object.assign({}, el.dataset, { tab: 'bs' }) }; } return _go(el, e); }; }
+Object.assign(ACT, {
+  bsTy: el => { VIEW.sub.bsTy = el.dataset.v; rerender(); },
+  bsSt: el => { VIEW.sub.bsSt = el.dataset.v; rerender(); },
+  bsF: el => { VIEW.sub.bsF = el.dataset.v; rerender(); },
+  bsFNew: el => folderModal(null, el.dataset.p || ''),
+  bsFEdit: el => folderModal(el.dataset.id),
+  bsPick: () => { VIEW.sub.bsPick = !VIEW.sub.bsPick; VIEW.sub.bsSel = []; rerender(); },
+  bsSel: el => { const s = new Set(VIEW.sub.bsSel || []); s.has(el.dataset.id) ? s.delete(el.dataset.id) : s.add(el.dataset.id); VIEW.sub.bsSel = [...s]; VIEW.keepScroll = true; rerender(); },
+  bsSelAll: () => { const rows = $$('[data-act=bsSel]'); VIEW.sub.bsSel = rows.map(r => r.dataset.id); VIEW.keepScroll = true; rerender(); },
+  bsToFolder: () => pickFolders(VIEW.sub.bsSel || []),
+  bsMenu: (el, e) => { e && e.stopPropagation && e.stopPropagation(); billMenu(el.dataset.id); },
+  bsAddFixed: () => fixedModal(null, fdPreset()),
+});
+function fdPreset() { return VIEW.tab === 'bs' && VIEW.sub.bsF ? { folders: [VIEW.sub.bsF] } : undefined; }
+{ const h = document; h.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.act === 'bsQ') { VIEW.sub.bsQ = el.value; clearTimeout(window.__bsq); window.__bsq = setTimeout(() => { const p = el.selectionStart; rerender(); const n = $('[data-act=bsQ]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (x) { } } }, 250); } }); }
+// "Folders…" in the ⋯ / long-press menu
+{ const _bm = billMenu; billMenu = function (id) { _bm(id); const m = $('#mask .modal'); const lst = m && $('.list', m); if (!lst) return; const b = P('me').bills.find(x => x.id === id), fds = (b.folders || []).map(i => FD().find(f => f.id === i)).filter(Boolean);
+  lst.insertAdjacentHTML('afterbegin', `<button class="row" style="width:100%;text-align:left;cursor:pointer" id="bm_fd"><div class="ico">📁</div><div class="mid"><div class="t1">Folders…</div><div class="t2">${fds.length ? fds.map(f => esc(f.name)).join(', ') : 'not in any folder yet'}</div></div></button>`);
+  $('#bm_fd', m).onclick = () => pickFolders([id]); }; }
+// new items made while a folder is open go into that folder
+{ const _bmod = billModal; billModal = function (id, kind, preset) { return _bmod(id, kind, !id && !preset && fdPreset() ? fdPreset() : preset); }; }
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(r=>{window.__swReg=r;r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){document.querySelectorAll('.toast.upd').forEach(x=>x.remove());const b=document.createElement('div');b.className='toast upd';b.innerHTML='✨ New version ready — <b>tap to update</b>';b.onclick=()=>{window.bwfApplyUpdate?window.bwfApplyUpdate():location.reload()};document.body.appendChild(b);}});});}).catch(()=>{});}</script>
 </body></html>
