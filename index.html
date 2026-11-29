@@ -644,6 +644,11 @@ details.ffold>*:not(summary){margin:8px 10px!important}
   .bst td:nth-last-child(5){grid-area:nm}.bst td:nth-last-child(4){grid-area:amt}.bst td:nth-last-child(3){grid-area:due;font-size:12px}.bst td:nth-last-child(1){grid-area:act;align-self:center}
 }
 @media(max-width:700px){.top{gap:6px;padding-left:12px;padding-right:12px}.top>div{min-width:0;flex:0 1 auto;overflow:hidden}.top h1{max-width:none}}
+/* ---- v5.1 portfolio & flat ---- */
+.polf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.polf>div{padding:9px 11px;border-radius:12px;background:var(--card2);min-width:0}.polf small{display:block;color:var(--tx3);font-size:11px}.polf b{font-size:13.5px;overflow-wrap:anywhere}
+.flrow{cursor:pointer;padding:9px 0;border-top:1px solid var(--line)}.flrow:first-of-type{border-top:0}
+@media(max-width:700px){.polf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><div id="app"></div>
 <noscript>Please enable JavaScript to use BlueWave Finance.</noscript>
@@ -1072,7 +1077,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '5.0';
+const APP_VER = '5.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1148,7 +1153,7 @@ const CATS = [
   ['self', 'Self-transfer', '🔄', 'xfer', 'xfer'], ['friend', 'Friends (lend/borrow)', '🤝', 'xfer', 'xfer'], ['fromhusband', 'Received from Ritesh', '👨', 'xfer', 'xfer'],
   ['tohusband', 'Sent to Ritesh', '👨', 'xfer', 'xfer'], ['fromson', 'Son → Dad (repaid / given)', '👨', 'xfer', 'xfer'], ['toson', 'Dad → son (taken)', '👦', 'xfer', 'xfer'], ['cardpay', 'Card bill (card spends counted)', '💳', 'xfer', 'xfer'], ['fromdad', 'Received from Dad (owed)', '👨', 'xfer', 'xfer'],
 ];
-CATS.push(['gold', 'Gold', '🪙', 'inv', 'invest'], ['crypto', 'Crypto F&O (Delta)', '🪙', 'inv', 'invest'], ['friendnr', 'Paid for people (not returned)', '🎁', 'exp', 'family']);
+CATS.push(['gold', 'Gold', '🪙', 'inv', 'invest'], ['crypto', 'Crypto F&O (Delta)', '🪙', 'inv', 'invest'], ['friendnr', 'Paid for people (not returned)', '🎁', 'exp', 'family'], ['flat', 'HFC Aura 702 (flat)', '🏠', 'inv', 'invest']);
 CATS.forEach(c => { c[4] = GROUP_REMAP[c[4]] || c[4];
   if (c[0] === 'wife') { c[1] = 'Sent to ABB'; c[3] = 'abb'; c[4] = 'abb'; }
   if (c[0] === 'tools') { c[1] = 'Trading tools & apps (Tradetron…)'; c[4] = 'misc'; }
@@ -1170,8 +1175,8 @@ const catIn = (t, key) => !key || (isG(key) ? catGroup(t.cat) === key.slice(2) :
 const CAT_COLORS = ['#22d3ee', '#a3e635', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#4ade80', '#60a5fa', '#f87171', '#2dd4bf', '#e879f9', '#facc15', '#38bdf8', '#c084fc'];
 const UPI_APPS = ['PhonePe', 'GPay', 'Paytm', 'Amazon Pay', 'BHIM', 'Merchant / autopay', 'Other app'];
 const APP_COLOR = { PhonePe: '#a78bfa', GPay: '#60a5fa', Paytm: '#22d3ee', 'Amazon Pay': '#fbbf24', BHIM: '#fb923c', 'Merchant / autopay': '#2dd4bf', 'Other app': '#94a3b8', Unknown: '#64748b' };
-const CYCLES = { weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', halfyearly: 'Half-yearly', yearly: 'Yearly', once: 'One-time' };
-const CYCLE_MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
+const CYCLES = { weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', halfyearly: 'Half-yearly', yearly: 'Yearly', every3y: 'Every 3 years', once: 'One-time' };
+const CYCLE_MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12, every3y: 36 };
 const PAY_MODES = ['UPI', 'Auto-debit', 'Card', 'Net banking', 'Cash', 'NEFT/IMPS', 'Other'];
 const BILL_PAY = ['UPI', 'Auto-debit', 'Debit card', 'Amazon Pay ICICI credit card', 'Net banking', 'Cash', 'NEFT/IMPS', 'Other'];
 
@@ -2850,8 +2855,8 @@ function ring(pct, color, size = 92, inner) {
 
 /* horizontal bars */
 function hbars(items, fmt = rs) {
-  const max = Math.max(1, ...items.map(i => i.value));
-  return items.map((i, k) => `<div style="margin-bottom:11px"${i.drill ? drillAttrs(i.drill) + (i.cat ? ` data-cat="${i.cat}"` : '') : ''}><div class="flex small" style="flex-wrap:nowrap"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(i.label)}</span><span class="sp"></span><b class="num">${fmt(i.value)}</b></div><div class="bar" style="margin-top:5px"><i class="hb" style="width:${i.value / max * 100}%;background:linear-gradient(90deg,${rc(i.color || '#38e1ff')},${lighten(rc(i.color || '#38e1ff'), .4)});animation-delay:${k * 0.05}s;box-shadow:0 0 10px ${rc(i.color || '#38e1ff')}66"></i></div></div>`).join('') || `<div class="empty">No data</div>`;
+  const max = Math.max(1, ...items.map(i => Math.abs(i.value)));
+  return items.map((i, k) => `<div style="margin-bottom:11px"${i.drill ? drillAttrs(i.drill) + (i.cat ? ` data-cat="${i.cat}"` : '') : ''}><div class="flex small" style="flex-wrap:nowrap"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(i.label)}</span><span class="sp"></span><b class="num">${fmt(i.value)}</b></div><div class="bar" style="margin-top:5px"><i class="hb" style="width:${Math.abs(i.value) / max * 100}%;background:linear-gradient(90deg,${rc(i.color || '#38e1ff')},${lighten(rc(i.color || '#38e1ff'), .4)});animation-delay:${k * 0.05}s;box-shadow:0 0 10px ${rc(i.color || '#38e1ff')}66"></i></div></div>`).join('') || `<div class="empty">No data</div>`;
 }
 
 /* bills timeline: items [{d, name, amount, cls, icon}] between from..to */
@@ -7071,6 +7076,354 @@ function fdPreset() { return VIEW.tab === 'bs' && VIEW.sub.bsF ? { folders: [VIE
   $('#bm_fd', m).onclick = () => pickFolders([id]); }; }
 // new items made while a folder is open go into that folder
 { const _bmod = billModal; billModal = function (id, kind, preset) { return _bmod(id, kind, !id && !preset && fdPreset() ? fdPreset() : preset); }; }
+
+/* ============ v5.1 — 🏠 HFC Aura 702: every payment for the flat, TDS, home loan ============ */
+const FL = () => live(P('me').flat || []);
+const flProj = () => FL().find(r => r.type === 'project');
+const flLines = () => FL().filter(r => r.type === 'line').sort((a, b) => (a.order || 0) - (b.order || 0));
+const flTds = () => FL().filter(r => r.type === 'tds').sort((a, b) => (a.order || 0) - (b.order || 0));
+const FL_GROUPS = [['agree', '📜 Agreement value'], ['govt', '🏛️ Stamp duty & registration'], ['broker', '🤝 Brokerage'], ['ekansh', '🏢 Broker office (Ekansh)'], ['ca', '🧮 CA (Arvind)'], ['loanchg', '🏦 SBI home-loan charges'], ['other', '📦 Other (interiors, society, shifting…)']];
+const flLinked = id => live(P('me').txns).filter(t => t.flatLine === id && t.dir === 'dr');
+function flPaid(l) { const lk = flLinked(l.id).reduce((s, t) => s + t.amount, 0); return Math.max(+l.paid || 0, lk); }
+function flStatus(l) { const p = flPaid(l); return p >= l.amount - 1 ? 'paid' : p > 0 ? 'part' : 'pending'; }
+function tdsCalc(amount, rate, sur = 15, cess = 4) { const basic = Math.round(amount * rate / 100), s = Math.round(basic * sur / 100), c = Math.round((basic + s) * cess / 100); return { basic, sur: s, cess: c, total: basic + s + c }; }
+function flTotals() {
+  const L = flLines(), pr = flProj() || {};
+  const total = L.reduce((s, l) => s + l.amount, 0), bank = L.filter(l => l.by === 'Bank').reduce((s, l) => s + l.amount, 0);
+  const self = total - bank, paidSelf = L.filter(l => l.by !== 'Bank').reduce((s, l) => s + Math.min(flPaid(l), l.amount), 0);
+  const paidBank = L.filter(l => l.by === 'Bank').reduce((s, l) => s + Math.min(flPaid(l), l.amount), 0);
+  return { total, bank, self, paidSelf, paidBank, remSelf: self - paidSelf, agree: pr.agreement || 0 };
+}
+VIEWS.flat = () => {
+  const pr = flProj(), td = today();
+  if (!pr) return `<div class="card">${emptyBox('🏠', 'HFC Aura 702', 'Load your flat details once with the paste code you received — it holds the cost sheet, TDS and home-loan details. Nothing personal is kept in the app’s public code.', `<button class="btn pri" data-act="dataPaste">📋 Paste data code</button>`)}</div>`;
+  const T = flTotals(), L = flLines(), ln = pr.loan || {};
+  const pct = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
+  const tiles = `<div class="grid g4">${kpi('🏠 Total cost', rs(T.total), 'flat + all charges', 'acc')}${kpi('🏦 Home loan', rs(T.bank), esc(ln.bank || 'Bank') + (ln.disbursed ? ' · disbursed' : ' · not disbursed yet'), 'vio')}${kpi('💪 Self-funding', rs(T.self), 'paid ' + rs(T.paidSelf) + ' (' + pct(T.paidSelf, T.self) + '%)', 'grn')}${kpi('⏳ Still to pay (self)', rs(T.remSelf), L.filter(l => l.by !== 'Bank' && flStatus(l) !== 'paid').length + ' items pending', T.remSelf > 0 ? 'amb' : 'grn')}</div>`;
+  const bar = `<div class="card mt"><div class="flex small"><b>Self-funding progress</b><span class="sp"></span><span class="num">${rs(T.paidSelf)} of ${rs(T.self)}</span></div><div class="bar" style="height:12px;margin:8px 0 4px"><i style="width:${pct(T.paidSelf, T.self)}%;background:linear-gradient(90deg,#10b981,#34d399);display:block;height:100%;border-radius:inherit"></i></div>
+    <div class="flex small"><span class="muted">Overall incl. loan</span><span class="sp"></span><span class="num">${rs(T.paidSelf + T.paidBank)} of ${rs(T.total)} · ${pct(T.paidSelf + T.paidBank, T.total)}%</span></div></div>`;
+  // loan + sanction warning
+  const left = ln.validTill ? daysBetween(td, ln.validTill) : null;
+  const warn = ln.validTill && !ln.disbursed && left <= 30 ? `<div class="alert ${left <= 10 ? 'red' : 'amb'} mt">⏰ <div><b>Loan sanction ${left < 0 ? 'expired ' + -left + ' days ago' : 'expires in ' + left + ' day' + (left === 1 ? '' : 's')}</b> (${fmtDate(ln.validTill)}). If nothing is disbursed by then, ${esc(ln.bank || 'the bank')} needs a fresh sanction.${ln.officer ? ' Contact: ' + esc(ln.officer) : ''}</div><span class="sp"></span><button class="btn sm" data-act="flLoan">Update</button></div>` : '';
+  // groups
+  const groups = FL_GROUPS.map(([g, lab]) => {
+    const ls = L.filter(l => (l.group || 'other') === g); if (!ls.length) return '';
+    const tot = ls.reduce((s, l) => s + l.amount, 0), paid = ls.reduce((s, l) => s + Math.min(flPaid(l), l.amount), 0);
+    const chk = g === 'agree' && pr.agreement ? (Math.abs(tot - pr.agreement) < 1 ? `<span class="pill grn" style="font-size:10px">✓ adds up to ${rs(pr.agreement)}</span>` : `<span class="pill red" style="font-size:10px">≠ agreement ${rs(pr.agreement)} (diff ${rs(tot - pr.agreement)})</span>`) : '';
+    return `<div class="card mt"><h3>${lab} <small>${rs(paid)} of ${rs(tot)}</small> ${chk}<span class="sp"></span><button class="btn sm ghost" data-act="flLineNew" data-g="${g}">＋ Add</button></h3>
+      <div class="bar" style="height:6px;margin:-2px 0 10px"><i style="width:${pct(paid, tot)}%;background:#10b981;display:block;height:100%;border-radius:inherit"></i></div>
+      ${ls.map(l => { const st = flStatus(l), lk = flLinked(l.id); return `<div class="row flrow" data-act="flLine" data-id="${l.id}"><span class="itile" style="--ic:${st === 'paid' ? '#10b981' : st === 'part' ? '#f59e0b' : '#64748b'}">${st === 'paid' ? '✓' : st === 'part' ? '◐' : '⏳'}</span>
+        <div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(l.name)}${l.rate ? ' <span class="muted small">' + esc(l.rate) + '</span>' : ''}</div><div class="t2">${l.by === 'Bank' ? '🏦 Bank' : '💪 Self'}${l.date ? ' · ' + fmtDate(l.date) : ''}${lk.length ? ' · 🔗 ' + lk.length + ' bank entr' + (lk.length > 1 ? 'ies' : 'y') : ''}${l.note ? ' · ' + esc(l.note) : ''}</div></div>
+        <div class="r" style="text-align:right"><div class="num b">${rs(l.amount)}</div><div class="t2 ${st === 'paid' ? 'cr' : st === 'part' ? '' : 'dr'}">${st === 'paid' ? 'paid' : st === 'part' ? 'paid ' + rs(flPaid(l)) : 'pending'}</div></div></div>`; }).join('')}</div>`;
+  }).join('');
+  // chart: where the money goes
+  const items = FL_GROUPS.map(([g, lab], i) => ({ label: lab, value: L.filter(l => (l.group || 'other') === g && l.by !== 'Bank').reduce((s, l) => s + l.amount, 0), color: CAT_COLORS[i % CAT_COLORS.length] })).filter(x => x.value > 0);
+  const donutC = `<div class="card mt"><h3>🍩 Your own money <small>${rs(T.self)} — the loan pays ${rs(T.bank)}</small></h3>${donut(items, 'Self', T.self)}</div>`;
+  // TDS panel
+  const tds = flTds(), ldc = pr.ldc || {};
+  const tdsPaid = tds.filter(x => x.status === 'paid').reduce((s, x) => s + x.total, 0);
+  const tdsCard = `<div class="card mt"><h3>🧾 TDS to the seller (NRI) <small>${esc(pr.seller || '')}</small><span class="sp"></span><button class="btn sm ghost" data-act="flCalc">🧮 Calculator</button></h3>
+    ${ldc.rate ? `<div class="small" style="margin-bottom:8px">Lower deduction certificate: <b>${ldc.rate}%</b> + ${pr.surcharge || 15}% surcharge + ${pr.cess || 4}% cess on ${rs(ldc.amount)} · valid ${fmtDate(ldc.from)} → ${fmtDate(ldc.to)}${ldc.oldRate ? ' · earlier certificate: ' + ldc.oldRate + '%' : ''}</div>` : ''}
+    <div class="tblw"><table class="t"><thead><tr><th>Payment</th><th class="ra">Amount</th><th class="ra">Rate</th><th class="ra">Basic</th><th class="ra hide-sm">Surcharge</th><th class="ra hide-sm">Cess</th><th class="ra">Total TDS</th><th>Status</th></tr></thead><tbody>
+    ${tds.map(x => `<tr class="clk" data-act="flTds" data-id="${x.id}"><td><b>${esc(x.label)}</b>${x.date ? '<div class="small muted">' + fmtDate(x.date) + '</div>' : ''}${x.challan ? '<div class="small muted">Challan ' + esc(x.challan) + '</div>' : ''}</td><td class="ra num">${rs(x.amount)}</td><td class="ra">${x.rate}%</td><td class="ra num">${rs(x.basic)}</td><td class="ra num hide-sm">${rs(x.sur)}</td><td class="ra num hide-sm">${rs(x.cess)}</td><td class="ra num b">${rs(x.total)}</td><td><span class="pill ${x.status === 'paid' ? 'grn' : x.status === 'info' ? '' : 'amb'}">${x.status === 'paid' ? 'Deposited' : x.status === 'info' ? 'As per new LDC' : 'Pending'}</span></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="flex small mt"><span>TDS deposited: <b>${rs(tdsPaid)}</b></span>${pr.tdsDue ? `<span class="sp"></span><span>Due as per current LDC: <b>${rs(pr.tdsDue)}</b></span>` : ''}</div>
+    ${pr.tdsDue && Math.abs(tdsPaid - pr.tdsDue) >= 1 ? `<div class="alert ${pr.tdsSettled ? 'grn' : 'amb'} mt">${pr.tdsSettled ? '✅' : '⚖️'} <div><b>${rs(Math.abs(tdsPaid - pr.tdsDue))} ${tdsPaid > pr.tdsDue ? 'extra TDS deposited' : 'TDS short'}</b> compared with the current certificate. ${tdsPaid > pr.tdsDue ? 'It is credited to the seller’s PAN (her Form 26AS). Either she claims it back in her ITR, or you pay her the difference and the CA revises the TDS return — agree with the seller and your CA.' : 'Deposit the balance with your TAN.'}${pr.tdsSettledNote ? '<div class="muted small">' + esc(pr.tdsSettledNote) + '</div>' : ''}</div><span class="sp"></span><button class="btn sm" data-act="flSettle">${pr.tdsSettled ? 'Undo' : 'Mark settled'}</button></div>` : ''}
+    <div class="small muted mt">Forms to keep: TDS challans (281), Form 27Q each quarter, Form 16A to the seller, and the LDC itself — upload them under Documents.</div></div>`;
+  // loan card
+  const loanCard = ln.amount ? `<div class="card mt"><h3>🏦 Home loan <small>${esc(ln.bank || '')}${ln.type ? ' · ' + esc(ln.type) : ''}</small><span class="sp"></span><button class="btn sm ghost" data-act="flLoan">✏️ Edit</button></h3>
+    <div class="polf" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['Sanctioned', rs(ln.amount)], ['Rate', (ln.rate || '—') + '% ' + (ln.rateType || '')], ['EMI', rs(ln.emi || 0) + ' × ' + (ln.months || '—') + ' months'], ['Sanction date', ln.sanctionDate ? fmtDate(ln.sanctionDate) : '—']].map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('')}</div>
+    <div class="small mt">${ln.disbursed ? `✅ Disbursed${ln.disbursedOn ? ' on ' + fmtDate(ln.disbursedOn) : ''}.` : `Not disbursed yet${ln.validTill ? ' · sanction valid till <b>' + fmtDate(ln.validTill) + '</b>' : ''}.`} ${ln.emiStart ? 'EMI from ' + fmtDate(ln.emiStart) + '.' : ''}</div>
+    ${ln.disbursed && !live(P('me').bills).some(b => b.flatEmi) ? `<button class="btn sm pri mt" data-act="flEmi">＋ Add the EMI as a fixed payment</button>` : ''}</div>` : '';
+  // suggestions from bank statements
+  const words = (pr.match || []).map(w => compact(w)).filter(Boolean);
+  const sugg = words.length ? live(P('me').txns).filter(t => t.dir === 'dr' && !t.flatLine && words.some(w => compact(t.desc + ' ' + (t.payee || '')).includes(w))).slice(0, 8) : [];
+  const sugCard = sugg.length ? `<div class="card mt"><h3>✨ Possibly for the flat <small>from your bank statements</small></h3>${sugg.map(t => `<div class="row"><div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(t.payee || t.desc)}</div><div class="t2">${fmtDate(t.date)} · ${esc(accName('me', t.account))}</div></div><b class="num">${rs(t.amount)}</b><select class="inp" style="width:auto;max-width:160px" data-flsel="${t.id}"><option value="">Link to…</option>${L.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select><button class="btn sm" data-act="flLinkS" data-id="${t.id}">Link</button></div>`).join('')}</div>` : '';
+  const head = `<div class="flex" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><div><div class="b" style="font-size:16px">${esc(pr.name || 'HFC Aura 702')}</div><div class="muted small">${esc(pr.address || '')}${pr.seller ? ' · Seller: ' + esc(pr.seller) : ''}</div></div><span class="sp"></span><button class="btn sm" data-act="go" data-tab="stmts">📂 Documents</button></div>`;
+  return `${head}${warn}${tiles}${bar}<div class="grid g21">${'<div>' + groups + '</div>'}<div>${donutC}${loanCard}</div></div>${tdsCard}${sugCard}`;
+};
+TITLES.flat = 'HFC Aura 702';
+NAV.splice(NAV.findIndex(n => n[0] === 'parents') + 1, 0, ['flat', 'HFC Aura 702', '🏠']);
+MORE_TILES.splice(1, 0, ['flat', '🏠', 'HFC Aura 702', '#f59e0b']);
+
+function flLineModal(id, group) {
+  const l = id ? FL().find(x => x.id === id) : null, d = l || { group: group || 'other', name: '', amount: '', paid: 0, by: 'Self', date: '', note: '', rate: '' };
+  const lk = l ? flLinked(l.id) : [];
+  modal(l ? esc(l.name) : 'Add a flat expense', `<div class="frow"><div class="fld"><label>Item</label><input class="inp" id="fl_n" value="${esc(d.name)}"></div><div class="fld"><label>Group</label><select class="inp" id="fl_g">${FL_GROUPS.map(([g, lab]) => `<option value="${g}" ${d.group === g ? 'selected' : ''}>${lab}</option>`).join('')}</select></div></div>
+    <div class="frow"><div class="fld"><label>Total amount (₹)</label><input class="inp" id="fl_a" type="number" value="${esc(d.amount)}" inputmode="decimal"></div><div class="fld"><label>Paid so far (₹)</label><input class="inp" id="fl_p" type="number" value="${esc(d.paid || 0)}" inputmode="decimal"></div><div class="fld"><label>Paid by</label><select class="inp" id="fl_b">${['Self', 'Bank'].map(x => `<option ${d.by === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    <div class="frow"><div class="fld"><label>Date paid</label><input class="inp" id="fl_d" type="date" value="${esc(d.date || '')}"></div><div class="fld"><label>Rate / note</label><input class="inp" id="fl_r" value="${esc(d.rate || '')}" placeholder="e.g. 6%"></div></div>
+    <div class="fld"><label>Remarks</label><textarea class="inp" id="fl_no" rows="2">${esc(d.note || '')}</textarea></div>
+    <div class="flex mt" style="gap:8px"><button class="btn sm" id="fl_full">✓ Mark fully paid</button><button class="btn sm ghost" id="fl_zero">Mark pending</button></div>
+    ${lk.length ? `<div class="sec">Linked bank entries</div>${lk.map(t => `<div class="row"><div class="mid" style="flex:1"><div class="t1">${esc(t.payee || t.desc)}</div><div class="t2">${fmtDate(t.date)} · ${esc(accName('me', t.account))}</div></div><b class="num">${rs(t.amount)}</b><button class="btn sm ghost" data-unl="${t.id}">Unlink</button></div>`).join('')}` : ''}
+    <div class="small muted mt">Link payments from your statements: open any entry in All transactions → “🏠 For HFC Aura 702”. Linked amounts count as paid automatically.</div>`,
+    `${l ? '<button class="btn dan" id="fl_del">Delete</button>' : ''}<span style="flex:1"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="fl_s">Save</button>`, {
+    onMount: m => {
+      $('#fl_full', m).onclick = () => { $('#fl_p', m).value = $('#fl_a', m).value; if (!$('#fl_d', m).value) $('#fl_d', m).value = today(); };
+      $('#fl_zero', m).onclick = () => { $('#fl_p', m).value = 0; };
+      $$('[data-unl]', m).forEach(b => b.onclick = () => { const t = P('me').txns.find(x => x.id === b.dataset.unl); if (t) { delete t.flatLine; touch(t); save(); closeModal(); flLineModal(id); rerender(); } });
+      $('#fl_s', m).onclick = () => { const v = { name: $('#fl_n', m).value.trim(), group: $('#fl_g', m).value, amount: +$('#fl_a', m).value || 0, paid: +$('#fl_p', m).value || 0, by: $('#fl_b', m).value, date: $('#fl_d', m).value, rate: $('#fl_r', m).value.trim(), note: $('#fl_no', m).value.trim() };
+        if (!v.name) { toast('Name it'); return; } const me = P('me'); me.flat = me.flat || [];
+        if (l) { Object.assign(l, v); touch(l); } else me.flat.push(touch(Object.assign({ id: 'fl_' + uid(), type: 'line', order: Date.now() }, v)));
+        save(); closeModal(); rerender(); toast('Saved'); };
+      if (l) $('#fl_del', m).onclick = () => confirmBox('Delete “' + esc(l.name) + '”?', '', 'Delete', () => { l.deleted = true; touch(l); save(); rerender(); }, true);
+    } });
+}
+function flTdsModal(id) {
+  const x = FL().find(r => r.id === id); if (!x) return;
+  modal('🧾 ' + esc(x.label), `<div class="frow"><div class="fld"><label>Amount (₹)</label><input class="inp" id="tx_a" type="number" value="${x.amount}"></div><div class="fld"><label>Rate %</label><input class="inp" id="tx_r" type="number" step="0.01" value="${x.rate}"></div><div class="fld"><label>Status</label><select class="inp" id="tx_s">${[['paid', 'Deposited'], ['pending', 'Pending'], ['info', 'For reference']].map(([k, l]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="frow"><div class="fld"><label>Date</label><input class="inp" id="tx_d" type="date" value="${esc(x.date || '')}"></div><div class="fld"><label>Challan no. / BSR</label><input class="inp" id="tx_c" value="${esc(x.challan || '')}"></div></div>
+    <div class="code" id="tx_out"></div>`, `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="tx_sv">Save</button>`, {
+    onMount: m => { const upd = () => { const c = tdsCalc(+$('#tx_a', m).value || 0, +$('#tx_r', m).value || 0); $('#tx_out', m).textContent = `Basic ${rs(c.basic)} + surcharge 15% ${rs(c.sur)} + cess 4% ${rs(c.cess)} = ${rs(c.total)}`; return c; };
+      ['#tx_a', '#tx_r'].forEach(s => $(s, m).oninput = upd); upd();
+      $('#tx_sv', m).onclick = () => { const c = upd(); Object.assign(x, { amount: +$('#tx_a', m).value || 0, rate: +$('#tx_r', m).value || 0, status: $('#tx_s', m).value, date: $('#tx_d', m).value, challan: $('#tx_c', m).value.trim() }, c); touch(x); save(); closeModal(); rerender(); }; } });
+}
+function flLoanModal() {
+  const pr = flProj(); if (!pr) return; const ln = pr.loan = pr.loan || {};
+  modal('🏦 Home loan', `<div class="frow"><div class="fld"><label>Bank</label><input class="inp" id="lo_b" value="${esc(ln.bank || '')}"></div><div class="fld"><label>Amount (₹)</label><input class="inp" id="lo_a" type="number" value="${ln.amount || ''}"></div><div class="fld"><label>Rate %</label><input class="inp" id="lo_r" type="number" step="0.01" value="${ln.rate || ''}"></div></div>
+    <div class="frow"><div class="fld"><label>EMI (₹)</label><input class="inp" id="lo_e" type="number" value="${ln.emi || ''}"></div><div class="fld"><label>Months</label><input class="inp" id="lo_m" type="number" value="${ln.months || ''}"></div><div class="fld"><label>Sanction valid till</label><input class="inp" id="lo_v" type="date" value="${esc(ln.validTill || '')}"></div></div>
+    <div class="frow"><label class="chk"><input type="checkbox" id="lo_d" ${ln.disbursed ? 'checked' : ''}> Loan disbursed</label><div class="fld"><label>Disbursed on</label><input class="inp" id="lo_do" type="date" value="${esc(ln.disbursedOn || '')}"></div><div class="fld"><label>First EMI date</label><input class="inp" id="lo_es" type="date" value="${esc(ln.emiStart || '')}"></div></div>`,
+    `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="lo_s">Save</button>`, {
+    onMount: m => $('#lo_s', m).onclick = () => { Object.assign(ln, { bank: $('#lo_b', m).value.trim(), amount: +$('#lo_a', m).value || 0, rate: +$('#lo_r', m).value || 0, emi: +$('#lo_e', m).value || 0, months: +$('#lo_m', m).value || 0, validTill: $('#lo_v', m).value, disbursed: $('#lo_d', m).checked, disbursedOn: $('#lo_do', m).value, emiStart: $('#lo_es', m).value });
+      const bl = flLines().find(l => l.by === 'Bank'); if (bl && ln.disbursed && flPaid(bl) < bl.amount) { bl.paid = bl.amount; bl.date = ln.disbursedOn || today(); touch(bl); }
+      touch(pr); save(); closeModal(); rerender(); toast('Saved'); } });
+}
+function flCalcModal() {
+  modal('🧮 TDS calculator', `<div class="frow"><div class="fld"><label>Amount paid to seller (₹)</label><input class="inp" id="tc_a" type="number" value="1000000"></div><div class="fld"><label>Rate % (LDC)</label><input class="inp" id="tc_r" type="number" step="0.01" value="${(flProj() && flProj().ldc && flProj().ldc.rate) || 12.5}"></div></div><div class="code" id="tc_o"></div><div class="small muted mt">Surcharge 15% and cess 4% as used by your CA. You pay the seller the amount minus this TDS and deposit the TDS with your TAN.</div>`, '<button class="btn" data-act="closeModal">Close</button>', {
+    onMount: m => { const u = () => { const a = +$('#tc_a', m).value || 0, c = tdsCalc(a, +$('#tc_r', m).value || 0); $('#tc_o', m).textContent = `Basic ${rs(c.basic)}\nSurcharge 15%  ${rs(c.sur)}\nCess 4%  ${rs(c.cess)}\nTotal TDS  ${rs(c.total)}\nPay seller  ${rs(a - c.total)}`; }; $('#tc_a', m).oninput = u; $('#tc_r', m).oninput = u; u(); } });
+}
+Object.assign(ACT, {
+  flLine: el => flLineModal(el.dataset.id),
+  flLineNew: el => flLineModal(null, el.dataset.g),
+  flTds: el => flTdsModal(el.dataset.id),
+  flLoan: () => flLoanModal(),
+  flCalc: () => flCalcModal(),
+  flSettle: () => { const pr = flProj(); pr.tdsSettled = !pr.tdsSettled; touch(pr); save(); rerender(); },
+  flLinkS: el => { const s = $(`[data-flsel="${el.dataset.id}"]`); if (!s || !s.value) { toast('Choose which item it was for'); return; } flLinkTx(el.dataset.id, s.value); },
+  flEmi: () => { const pr = flProj(), ln = pr.loan || {}; const me = P('me'); me.bills.push(touch({ id: uid(), kind: 'fixed', ftype: 'emi', cat: 'emi', name: (ln.bank || 'Bank') + ' home loan EMI — Aura 702', provider: ln.bank || '', amount: ln.emi || 0, cycle: 'monthly', nextDue: ln.emiStart || addDays(today(), 30), autopay: true, status: 'active', payments: [], priceLog: [], match: 'LOAN', flatEmi: true, folders: [] })); save(); rerender(); toast('EMI added to Fixed payments'); },
+});
+function flLinkTx(tid, lineId) { const t = P('me').txns.find(x => x.id === tid); if (!t) return; t.flatLine = lineId || undefined; if (lineId && !['flat', 'emi'].includes(t.cat)) t.cat = 'flat'; else if (!lineId && t.cat === 'flat') t.cat = 'other'; t.reviewed = true; touch(t); save(); rerender(); toast(lineId ? 'Linked to HFC Aura 702' : 'Unlinked'); }
+// any entry: "🏠 For HFC Aura 702"
+{ const _tm = txnModal; txnModal = function (profKey, id) { _tm(profKey, id); if (profKey !== 'me' || !flProj()) return; const t = P('me').txns.find(x => x.id === id), m = $('#mask .modal'); if (!t || t.dir !== 'dr' || !m) return;
+  const note = $('#t_note', m); if (!note) return;
+  note.closest('.fld').insertAdjacentHTML('afterend', `<div class="fld" style="margin-bottom:12px"><label>🏠 For HFC Aura 702</label><select class="inp" id="t_flat"><option value="">— not for the flat —</option>${FL_GROUPS.map(([g, lab]) => { const ls = flLines().filter(l => (l.group || 'other') === g); return ls.length ? `<optgroup label="${lab}">${ls.map(l => `<option value="${l.id}" ${t.flatLine === l.id ? 'selected' : ''}>${esc(l.name)} (${rs(l.amount)})</option>`).join('')}</optgroup>` : ''; }).join('')}</select></div>`);
+  const sv = $('#t_save', m), old = sv.onclick; sv.onclick = () => { const v = $('#t_flat', m).value; old(); if ((t.flatLine || '') !== v) flLinkTx(t.id, v); }; }; }
+// Home: sanction expiry
+{ const _ht = homeTodo; homeTodo = function () { const out = _ht(); try { const pr = flProj(), ln = pr && pr.loan; if (ln && ln.validTill && !ln.disbursed) { const left = daysBetween(today(), ln.validTill); if (left <= 30) out.unshift(['🏠', `Home-loan sanction ${left < 0 ? 'expired' : 'expires in ' + left + ' day' + (left === 1 ? '' : 's')}`, `${esc(ln.bank || 'Bank')} · ${fmtDate(ln.validTill)} — get it disbursed or ask for an extension`, `data-act="go" data-tab="flat"`, left <= 10 ? 'red' : 'amb', 'Open']); } } catch (e) { } return out; }; }
+
+/* ============ v5.1 — 💼 Portfolio: stocks & MF, insurance, algo trading ============ */
+const PFP = () => VIEW.sub.pfWho || 'me';               // me | wife | both
+const pfProfs = () => PFP() === 'both' ? ['me', 'wife'] : [PFP()];
+const pfName = k => k === 'wife' ? wifeName() : 'RB';
+// latest holdings snapshot per platform
+function pfLatest(k) { const by = {}; live(P(k).holdings || []).forEach(h => { const key = h.platform || 'Zerodha'; if (!by[key] || h.asOf > by[key].asOf) by[key] = h; }); return Object.values(by); }
+function pfItems(profs) { return profs.flatMap(k => pfLatest(k).flatMap(h => (h.items || []).map(i => Object.assign({ prof: k, platform: h.platform, asOf: h.asOf }, i)))); }
+const pfSum = (L, f) => L.reduce((s, x) => s + (+x[f] || 0), 0);
+
+/* ---------- Zerodha Console holdings XLSX ---------- */
+function parseHoldingsXlsx(buf) {
+  const wb = XLSX.read(buf, { type: 'array' }); const out = { asOf: '', client: '', items: [] };
+  const sheets = wb.SheetNames.filter(n => /equity|mutual/i.test(n)); const use = sheets.length ? sheets : wb.SheetNames.filter(n => /combined/i.test(n));
+  use.forEach(n => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
+    rows.forEach(r => { const t = r.filter(x => x !== '').join(' '); const m = t.match(/as on (\d{4}-\d{2}-\d{2})/i); if (m) out.asOf = m[1]; const c = t.match(/Client ID\s+([A-Z0-9]+)/i); if (c) out.client = c[1]; });
+    const hi = rows.findIndex(r => r.some(x => String(x).trim() === 'Symbol')); if (hi < 0) return;
+    const H = rows[hi].map(x => String(x).trim()), col = re => H.findIndex(h => re.test(h));
+    const cS = col(/^Symbol$/), cI = col(/^ISIN$/), cSec = col(/^Sector$/), cTy = col(/^Instrument Type$/), cQ = col(/^Quantity Available$/), cA = col(/^Average Price$/), cP = col(/^Previous Closing Price$/), cPl = col(/^Unrealized P&L$/);
+    const isMf = /mutual/i.test(n);
+    rows.slice(hi + 1).forEach(r => { const sym = String(r[cS] || '').trim(); if (!sym) return; const qty = +r[cQ] || 0, avg = +r[cA] || 0, ltp = +r[cP] || 0;
+      const ty = String(cTy >= 0 ? r[cTy] : '').trim(), mf = isMf || (ty && ty !== '-');
+      const it = { sym, isin: String(r[cI] || ''), type: mf ? 'mf' : 'equity', sub: (mf ? ty : String(cSec >= 0 ? r[cSec] : '')).replace(/^-$/, ''), qty, avg, ltp, invested: Math.round(qty * avg * 100) / 100, value: Math.round(qty * ltp * 100) / 100 };
+      it.pnl = cPl >= 0 && r[cPl] !== '' ? +r[cPl] : it.value - it.invested;
+      if (!out.items.some(x => x.isin === it.isin && x.sym === it.sym)) out.items.push(it); });
+  });
+  return out;
+}
+function pfImport(k) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try {
+    const r = parseHoldingsXlsx(await f.arrayBuffer()); if (!r.items.length) { toast('No holdings found — download “XLSX” from Console → Portfolio → Holdings'); return; }
+    const asOf = r.asOf || today(), plat = 'Zerodha', pr = P(k); pr.holdings = pr.holdings || [];
+    const ex = pr.holdings.find(h => !h.deleted && h.platform === plat && h.asOf === asOf);
+    if (ex) { ex.items = r.items; ex.client = r.client; touch(ex); } else pr.holdings.push(touch({ id: 'hd_' + uid(), platform: plat, asOf, client: r.client, items: r.items }));
+    const inv = pfSum(r.items, 'invested'), val = pfSum(r.items, 'value'); save(); rerender();
+    toast(`${r.items.length} holdings · ${rs(val)} as on ${fmtDate(asOf)}`); console.log && 0; inv;
+  } catch (e) { toast('Could not read that file: ' + e.message); } };
+  inp.click();
+}
+
+/* ---------- views ---------- */
+const PF_TABS = [['ov', '📊 Overview'], ['hold', '📈 Stocks & MF'], ['ins', '🛡️ Insurance'], ['algo', '🤖 Algo trading']];
+VIEWS.pf = () => {
+  const sec = VIEW.sub.pfSec || 'ov', who = PFP();
+  const tabs = `<div class="tabs">${PF_TABS.map(([k, l]) => `<button class="tab ${sec === k ? 'on' : ''}" data-act="pfSec" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const whoSeg = `<div class="flex" style="gap:8px;flex-wrap:wrap;margin:10px 0 14px">${segBtns('pfWho', who, [['me', '🧑 RB'], ['wife', '👩 ' + wifeName()], ['both', '🏠 Both']])}<span class="sp"></span>${!FL().length && !live(P('me').policies || []).length ? '<button class="btn sm" data-act="dataPaste">📋 Paste data code</button>' : ''}</div>`;
+  const body = sec === 'hold' ? pfHold() : sec === 'ins' ? pfIns() : sec === 'algo' ? pfAlgo() : pfOverview();
+  return tabs + whoSeg + body;
+};
+TITLES.pf = 'Portfolio';
+NAV.splice(NAV.findIndex(n => n[0] === 'worth'), 0, ['pf', 'Portfolio', '💼']);
+MORE_TILES.splice(2, 0, ['pf', '💼', 'Portfolio', '#8b5cf6']);
+Object.assign(ACT, { pfSec: el => { VIEW.sub.pfSec = el.dataset.v; rerender(); }, pfWho: el => { VIEW.sub.pfWho = el.dataset.v; rerender(); }, pfImp: el => pfImport(el.dataset.p || (PFP() === 'wife' ? 'wife' : 'me')) });
+
+function pfHold() {
+  const profs = pfProfs(), items = pfItems(profs), snaps = profs.flatMap(k => pfLatest(k).map(h => ({ k, h })));
+  const impBtns = profs.map(k => `<button class="btn sm pri" data-act="pfImp" data-p="${k}">⬆ Upload ${pfName(k)} holdings (Zerodha XLSX)</button>`).join(' ');
+  if (!items.length) return `<div class="card">${emptyBox('📈', 'No holdings yet', 'On Zerodha Console go to Portfolio → Holdings → <b>XLSX</b>, then upload that file here. Do it again whenever you want fresh values.', impBtns)}</div>`;
+  const inv = pfSum(items, 'invested'), val = pfSum(items, 'value'), pnl = val - inv;
+  const eq = items.filter(i => i.type === 'equity'), mf = items.filter(i => i.type === 'mf');
+  const asOf = snaps.map(s => s.h.asOf).sort()[0];
+  const head = `<div class="flex" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill acc">🕒 Last updated: ${snaps.map(s => pfName(s.k) + ' ' + esc(s.h.platform) + ' ' + fmtDate(s.h.asOf)).join(' · ')}</span><span class="sp"></span>${impBtns}</div>
+    <div class="grid g4">${kpi('💰 Invested', rs(inv), items.length + ' holdings')}${kpi('📈 Current value', rs(val), 'as on ' + fmtDate(asOf), 'acc')}${kpi('Profit / loss', `<span class="${pnl >= 0 ? 'cr' : 'dr'}">${pnl >= 0 ? '+' : '−'}${rs(Math.abs(pnl))}</span>`, (inv ? (pnl / inv * 100).toFixed(2) : 0) + '%', pnl >= 0 ? 'grn' : 'red')}${kpi('Stocks · MF', rsShort(pfSum(eq, 'value')) + ' · ' + rsShort(pfSum(mf, 'value')), eq.length + ' stocks · ' + mf.length + ' funds', 'vio')}</div>`;
+  const bySub = {}; mf.forEach(i => { const k = (i.sub || 'Other').replace(/^Equity - /, ''); bySub[k] = (bySub[k] || 0) + i.value; });
+  const subItems = Object.entries(bySub).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: CAT_COLORS[i % CAT_COLORS.length] }));
+  const split = [{ label: 'Mutual funds', value: pfSum(mf, 'value'), color: '#8b5cf6' }, { label: 'Stocks & ETFs', value: pfSum(eq, 'value'), color: '#06b6d4' }].filter(x => x.value > 0);
+  const charts = `<div class="grid g3 mt"><div class="card"><h3>🍩 Stocks vs MF</h3>${donut(split, 'Value', val)}</div><div class="card"><h3>🍩 Funds by type</h3>${subItems.length ? donut(subItems, 'MF', pfSum(mf, 'value')) : '<div class="muted small">No funds</div>'}</div>
+    <div class="card"><h3>📊 Profit / loss per holding</h3>${hbars(items.slice().sort((a, b) => b.pnl - a.pnl).map(i => ({ label: pfShort(i.sym), value: Math.round(i.pnl), color: i.pnl >= 0 ? '#10b981' : '#ef4444' })))}</div></div>`;
+  // history
+  const hist = {}; profs.forEach(k => live(P(k).holdings || []).forEach(h => { hist[h.asOf] = (hist[h.asOf] || { v: 0, i: 0 }); hist[h.asOf].v += pfSum(h.items || [], 'value'); hist[h.asOf].i += pfSum(h.items || [], 'invested'); }));
+  const hk = Object.keys(hist).sort();
+  const histC = hk.length > 1 ? `<div class="card mt"><h3>📈 Value over time <small>each upload adds a point</small></h3>${areaChart(hk.map(d => fmtDateShort(d)), [{ name: 'Value', color: '#8b5cf6', values: hk.map(d => hist[d].v), area: true }, { name: 'Invested', color: '#64748b', values: hk.map(d => hist[d].i) }], { zero: false })}</div>` : '';
+  const row = i => `<tr><td><b>${esc(pfShort(i.sym))}</b><div class="small muted">${i.type === 'mf' ? '📊 ' : '📈 '}${esc(i.sub || '')}${profs.length > 1 ? ' · ' + pfName(i.prof) : ''}</div></td><td class="ra num hide-sm">${(+i.qty).toLocaleString('en-IN', { maximumFractionDigits: 3 })}</td><td class="ra num hide-sm">${rs(i.avg, true)}</td><td class="ra num hide-sm">${rs(i.ltp, true)}</td><td class="ra num hide-sm">${rs(i.invested)}</td><td class="ra num b">${rs(i.value)}</td><td class="ra num ${i.pnl >= 0 ? 'cr' : 'dr'}">${i.pnl >= 0 ? '+' : '−'}${rs(Math.abs(i.pnl))}<div class="small">${i.invested ? (i.pnl / i.invested * 100).toFixed(2) : '0'}%</div></td><td class="ra hide-sm">${val ? (i.value / val * 100).toFixed(1) : 0}%</td></tr>`;
+  const tbl = (L, t) => L.length ? `<div class="sec">${t}</div><div class="tblw"><table class="t"><thead><tr><th>Name</th><th class="ra hide-sm">Qty</th><th class="ra hide-sm">Avg cost</th><th class="ra hide-sm">Price</th><th class="ra hide-sm">Invested</th><th class="ra">Value</th><th class="ra">P&amp;L</th><th class="ra hide-sm">Share</th></tr></thead><tbody>${L.slice().sort((a, b) => b.value - a.value).map(row).join('')}
+    <tr><td><b>Total</b></td><td class="hide-sm"></td><td class="hide-sm"></td><td class="hide-sm"></td><td class="ra num b hide-sm">${rs(pfSum(L, 'invested'))}</td><td class="ra num b">${rs(pfSum(L, 'value'))}</td><td class="ra num b ${pfSum(L, 'pnl') >= 0 ? 'cr' : 'dr'}">${rs(pfSum(L, 'pnl'))}</td><td class="hide-sm"></td></tr></tbody></table></div>` : '';
+  return head + charts + histC + tbl(mf, '📊 Mutual funds') + tbl(eq, '📈 Stocks & ETFs');
+}
+const PF_ACR = ['HSBC', 'SBI', 'HDFC', 'ICICI', 'UTI', 'DSP', 'LIC', 'IDFC', 'ETF', 'PSU', 'IT'];
+const pfShort = s => /\s/.test(String(s)) ? String(s).replace(/ - DIRECT PLAN.*$/i, '').split(/\s+/).map(w => PF_ACR.includes(w.toUpperCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') : String(s);
+
+/* ---------- insurance ---------- */
+const POL_KIND = { term: ['🛡️', 'Term plan', '#3b82f6'], health: ['🏥', 'Health insurance', '#10b981'], ulip: ['💚', 'ULIP (insurance + investment)', '#8b5cf6'], life: ['💚', 'Life insurance', '#8b5cf6'] };
+const POLS = profs => live(P('me').policies || []).filter(p => profs.some(k => (p.members || ['me']).includes(k)) || profs.includes(p.owner || 'me'));
+function pfIns() {
+  const L = POLS(pfProfs()), td = today();
+  if (!L.length) return `<div class="card">${emptyBox('🛡️', 'No policies yet', 'Load them with your paste code, or add one.', `<button class="btn sm pri" data-act="dataPaste">📋 Paste data code</button> <button class="btn sm" data-act="polEdit">＋ Add policy</button>`)}</div>`;
+  const life = L.filter(p => p.kind !== 'health').reduce((s, p) => s + (+p.cover || 0), 0), health = L.filter(p => p.kind === 'health').reduce((s, p) => s + (+p.totalCover || +p.cover || 0), 0);
+  const yearly = L.reduce((s, p) => s + (p.freq === 'monthly' ? p.premium * 12 : p.freq === 'every3y' ? p.premium / 3 : +p.premium || 0), 0);
+  const nxt = L.filter(p => p.nextDue).sort((a, b) => a.nextDue.localeCompare(b.nextDue))[0];
+  const head = `<div class="grid g4">${kpi('🛡️ Life cover', rs(life), L.filter(p => p.kind !== 'health').length + ' policies', 'acc')}${kpi('🏥 Health cover', rs(health), 'incl. bonuses', 'grn')}${kpi('💸 Premiums a year', rs(yearly), 'all policies', 'vio')}${kpi('📅 Next premium', nxt ? fmtDate(nxt.nextDue) : '—', nxt ? esc(nxt.short || nxt.plan) + ' · ' + rs(nxt.premium) : '', 'amb')}</div>
+    <div class="flex mt" style="justify-content:flex-end"><button class="btn sm" data-act="polEdit">＋ Add policy</button></div>`;
+  const cards = L.map(p => {
+    const [ic, kl, col] = POL_KIND[p.kind] || POL_KIND.life, yrs = p.years || [];
+    const rec = yrs.length ? `<div class="sec">Year by year · receipts</div><div class="tblw"><table class="t"><thead><tr><th>Period</th><th class="ra">Premium</th>${p.kind === 'health' ? '<th class="ra">Cover</th><th class="hide-sm">Members</th>' : ''}<th>Receipt</th></tr></thead><tbody>${yrs.map(y => `<tr><td>${esc(y.period)}</td><td class="ra num">${y.premium ? rs(y.premium) : '—'}</td>${p.kind === 'health' ? `<td class="ra num">${y.cover ? rs(y.cover) : '—'}</td><td class="hide-sm">${esc(y.members || '')}</td>` : ''}<td>${y.receipt ? '<span class="pill grn">✅ have it</span>' : `<span class="pill amb">❌ missing</span> <button class="btn sm ghost" data-act="polRec" data-id="${p.id}" data-y="${esc(y.period)}">I have it</button>`}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const val = (p.values || []).slice().sort((a, b) => a.date.localeCompare(b.date)), lv = val[val.length - 1];
+    const ulip = p.kind === 'ulip' ? `<div class="grid g3 mt" style="gap:8px">${[['Paid so far', rs(lv ? lv.paid : 0)], ['Policy value', lv ? rs(lv.value) + ' <span class="small muted">' + fmtDate(lv.date) + '</span>' : '—'], ['Gain / loss', lv ? `<span class="${lv.value >= lv.paid ? 'cr' : 'dr'}">${((lv.value - lv.paid) / lv.paid * 100).toFixed(1)}%</span>` : '—']].map(([a, b]) => `<div style="padding:10px;border-radius:12px;background:var(--card2)"><small class="muted">${a}</small><div class="b num">${b}</div></div>`).join('')}</div>
+      ${p.instalments ? `<div class="small mt">Premiums paid: <b>${p.paidCount || 0} of ${p.instalments}</b> · lock-in till <b>${fmtDate(p.lockin)}</b> (${Math.max(0, daysBetween(td, p.lockin))} days) · matures <b>${fmtDate(p.maturity)}</b></div><div class="bar" style="height:6px;margin-top:6px"><i style="width:${Math.round((p.paidCount || 0) / p.instalments * 100)}%;background:${col};display:block;height:100%;border-radius:inherit"></i></div>` : ''}
+      <div class="flex mt" style="gap:8px"><button class="btn sm" data-act="polVal" data-id="${p.id}">＋ Add statement value</button></div>` : '';
+    const facts = [['Insurer', p.insurer], ['Policy no.', p.policyNo], ['Members', (p.memberNames || []).join(', ')], ['Cover', !p.cover ? 'not added yet' : p.kind === 'health' ? rs(p.cover) + ' base' + (p.totalCover ? ' · ' + rs(p.totalCover) + ' with bonuses' : '') : rs(p.cover)], ['Premium', rs(p.premium) + ' ' + (CYCLES[p.freq] || p.freq || '').toLowerCase()], ['Started', p.start ? fmtDate(p.start) : '—'], [p.kind === 'health' ? 'Policy period' : 'Ends', p.kind === 'health' ? (p.periodFrom ? fmtDate(p.periodFrom) + ' → ' + fmtDate(p.periodTo) : '—') : p.maturity ? fmtDate(p.maturity) : p.term ? p.term + '-year term' : '—'], ['Next premium', p.nextDue ? fmtDate(p.nextDue) : '—'], ['Nominee', p.nominee || '—'], ['Add-on', p.addon || '']].filter(x => x[1]);
+    return `<div class="card mt"><div class="flex" style="gap:10px;flex-wrap:nowrap"><span class="itile" style="--ic:${col}">${ic}</span><div style="flex:1;min-width:0"><div class="b" style="font-size:15px">${esc(p.plan)}</div><div class="small muted">${kl} · ${esc(p.insurer || '')}</div></div><button class="btn sm ghost" data-act="polEdit" data-id="${p.id}">✏️</button></div>
+      ${p.check ? `<div class="alert amb mt">❓ <div>${esc(p.check)}</div><span class="sp"></span><button class="btn sm" data-act="polCheck" data-id="${p.id}">Done</button></div>` : ''}
+      <div class="polf">${facts.map(([a, b]) => `<div><small>${a}</small><b>${String(b).startsWith('₹') || /<span/.test(b) ? b : esc(b)}</b></div>`).join('')}</div>${p.notes ? `<div class="small muted mt" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}${ulip}${rec}</div>`;
+  }).join('');
+  const hp = L.find(p => p.kind === 'health' && (p.years || []).length > 1);
+  const hc = hp ? `<div class="card mt"><h3>📈 ${esc(hp.short || 'Health')} — premium vs cover</h3>${barChart(hp.years.map(y => y.period.replace(/20(\d\d)-(\d\d)/, '$1-$2')), [{ name: 'Premium', color: '#f59e0b', values: hp.years.map(y => y.premium || 0) }], { h: 180, line: { name: 'Cover ÷ 100', color: '#10b981', values: hp.years.map(y => Math.round((y.cover || 0) / 100)) } })}<div class="small muted">Line = your total cover (shown ÷ 100 to fit the same scale).</div></div>` : '';
+  return head + cards + hc;
+}
+function polEdit(id) {
+  const me = P('me'); me.policies = me.policies || []; const p = id ? me.policies.find(x => x.id === id) : null;
+  const d = p || { kind: 'term', plan: '', insurer: '', policyNo: '', cover: '', premium: '', freq: 'yearly', start: '', nextDue: '', maturity: '', nominee: '', notes: '' };
+  modal(p ? '✏️ ' + esc(p.plan) : '＋ Add policy', `<div class="frow"><div class="fld"><label>Type</label><select class="inp" id="po_k">${Object.entries(POL_KIND).map(([k, v]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div><div class="fld"><label>Plan name</label><input class="inp" id="po_p" value="${esc(d.plan)}"></div><div class="fld"><label>Insurer</label><input class="inp" id="po_i" value="${esc(d.insurer || '')}"></div></div>
+    <div class="frow"><div class="fld"><label>Policy no.</label><input class="inp" id="po_n" value="${esc(d.policyNo || '')}"></div><div class="fld"><label>Cover / sum assured (₹)</label><input class="inp" id="po_c" type="number" value="${esc(d.cover || '')}"></div><div class="fld"><label>Nominee</label><input class="inp" id="po_no" value="${esc(d.nominee || '')}"></div></div>
+    <div class="frow"><div class="fld"><label>Premium (₹)</label><input class="inp" id="po_pr" type="number" value="${esc(d.premium || '')}"></div><div class="fld"><label>Paid</label><select class="inp" id="po_f">${Object.entries(CYCLES).filter(([k]) => k !== 'weekly').map(([k, l]) => `<option value="${k}" ${d.freq === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="fld"><label>Next premium</label><input class="inp" id="po_nd" type="date" value="${esc(d.nextDue || '')}"></div></div>
+    <div class="frow"><div class="fld"><label>Started</label><input class="inp" id="po_s" type="date" value="${esc(d.start || '')}"></div><div class="fld"><label>Ends / matures</label><input class="inp" id="po_m" type="date" value="${esc(d.maturity || '')}"></div></div>
+    <div class="fld"><label>Notes</label><textarea class="inp" id="po_t" rows="2">${esc(d.notes || '')}</textarea></div>`,
+    `${p ? '<button class="btn dan" id="po_d">Delete</button>' : ''}<span style="flex:1"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="po_sv">Save</button>`, {
+    onMount: m => { $('#po_sv', m).onclick = () => { const v = { kind: $('#po_k', m).value, plan: $('#po_p', m).value.trim(), insurer: $('#po_i', m).value.trim(), policyNo: $('#po_n', m).value.trim(), cover: +$('#po_c', m).value || 0, nominee: $('#po_no', m).value.trim(), premium: +$('#po_pr', m).value || 0, freq: $('#po_f', m).value, nextDue: $('#po_nd', m).value, start: $('#po_s', m).value, maturity: $('#po_m', m).value, notes: $('#po_t', m).value.trim() };
+      if (!v.plan) { toast('Plan name?'); return; } if (p) { Object.assign(p, v); touch(p); } else me.policies.push(touch(Object.assign({ id: 'po_' + uid(), owner: VIEW.sub.pfWho === 'wife' ? 'wife' : 'me', members: [VIEW.sub.pfWho === 'wife' ? 'wife' : 'me'], years: [] }, v))); save(); closeModal(); rerender(); };
+      if (p) $('#po_d', m).onclick = () => confirmBox('Delete this policy?', '', 'Delete', () => { p.deleted = true; touch(p); save(); rerender(); }, true); } });
+}
+Object.assign(ACT, {
+  polEdit: el => polEdit(el.dataset.id),
+  polCheck: el => { const p = P('me').policies.find(x => x.id === el.dataset.id); if (p) { p.check = ''; touch(p); save(); rerender(); } },
+  polRec: el => { const p = P('me').policies.find(x => x.id === el.dataset.id), y = p && p.years.find(x => x.period === el.dataset.y); if (y) { y.receipt = true; touch(p); save(); rerender(); toast('Marked — upload the PDF under Documents → Insurance'); } },
+  polVal: el => { const p = P('me').policies.find(x => x.id === el.dataset.id); if (!p) return; modal('＋ Statement value — ' + esc(p.short || p.plan), `<div class="frow"><div class="fld"><label>Statement date</label><input class="inp" id="pv_d" type="date" value="${today()}"></div><div class="fld"><label>Premium paid so far (₹)</label><input class="inp" id="pv_p" type="number"></div><div class="fld"><label>Policy value (₹)</label><input class="inp" id="pv_v" type="number"></div></div>`, `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="pv_s">Save</button>`, { onMount: m => $('#pv_s', m).onclick = () => { const v = { date: $('#pv_d', m).value, paid: +$('#pv_p', m).value || 0, value: +$('#pv_v', m).value || 0 }; if (!v.value) { toast('Enter the policy value'); return; } p.values = p.values || []; p.values.push(v); touch(p); save(); closeModal(); rerender(); } }); },
+});
+
+/* ---------- algo trading ---------- */
+function pfAlgo() {
+  const profs = pfProfs(), L = live(P('me').algos || []).filter(a => profs.includes(a.owner || 'me'));
+  const add = `<button class="btn sm pri" data-act="algoEdit">＋ Add algo</button>`;
+  if (!L.length) return `<div class="card">${emptyBox('🤖', 'No algos yet', 'Add each strategy: where it runs (Tradetron), the broker (Delta Exchange / Zerodha), capital, and Tradetron plan cost. Then add P&amp;L month by month — or send me screenshots and I’ll load them.', add)}</div>`;
+  const fy = fyNum(today()), [ff, ft] = fyRange(fy);
+  const pnlIn = (a, f, t) => (a.months || []).filter(m => m.ym + '-01' >= f && m.ym + '-01' <= t).reduce((s, m) => s + (+m.pnl || 0), 0);
+  const costIn = (a, f, t) => (a.months || []).filter(m => m.ym + '-01' >= f && m.ym + '-01' <= t).reduce((s, m) => s + (+m.cost || 0), 0);
+  const cap = L.reduce((s, a) => s + (+a.capital || 0), 0), pnl = L.reduce((s, a) => s + pnlIn(a, ff, ft), 0), cost = L.reduce((s, a) => s + costIn(a, ff, ft), 0);
+  const head = `<div class="grid g4">${kpi('🤖 Algos running', L.filter(a => a.status !== 'stopped').length, L.length + ' in total', 'acc')}${kpi('💼 Capital', rs(cap), '', 'vio')}${kpi('P&L ' + fyL(fy), `<span class="${pnl >= 0 ? 'cr' : 'dr'}">${rs(pnl)}</span>`, 'before fees', pnl >= 0 ? 'grn' : 'red')}${kpi('Net after fees', `<span class="${pnl - cost >= 0 ? 'cr' : 'dr'}">${rs(pnl - cost)}</span>`, 'fees ' + rs(cost), 'amb')}</div><div class="flex mt" style="justify-content:flex-end">${add}</div>`;
+  const ms = lastMonths(ym(today()), nMonths());
+  const chart = `<div class="card mt"><h3>📊 P&amp;L by month</h3>${stackedBars(ms.map(shortM), L.map((a, i) => ({ name: a.name, color: CAT_COLORS[i % CAT_COLORS.length], values: ms.map(k => { const m = (a.months || []).find(x => x.ym === k); return m ? +m.pnl || 0 : 0; }) })))}</div>`;
+  const cards = L.map(a => { const all = (a.months || []).reduce((s, m) => s + (+m.pnl || 0), 0), fees = (a.months || []).reduce((s, m) => s + (+m.cost || 0), 0);
+    return `<div class="card mt"><div class="flex" style="gap:10px;flex-wrap:nowrap"><span class="itile" style="--ic:${a.owner === 'wife' ? '#ec4899' : '#06b6d4'}">🤖</span><div style="flex:1;min-width:0"><div class="b">${esc(a.name)} ${a.status === 'stopped' ? '<span class="pill">stopped</span>' : '<span class="pill grn">running</span>'}</div><div class="small muted">${pfName(a.owner || 'me')} · ${esc(a.platform || 'Tradetron')} → ${esc(a.broker || '')}${a.market ? ' · ' + esc(a.market) : ''}</div></div><button class="btn sm" data-act="algoMonth" data-id="${a.id}">＋ Month</button><button class="btn sm ghost" data-act="algoEdit" data-id="${a.id}">✏️</button></div>
+      <div class="polf">${[['Capital', rs(a.capital || 0)], ['Tradetron plan', a.planCost ? rs(a.planCost) + '/' + (a.planCycle || 'month') : '—'], ['Total P&L', rs(all)], ['Fees paid', rs(fees)], ['Net', rs(all - fees)], ['Return on capital', a.capital ? ((all - fees) / a.capital * 100).toFixed(1) + '%' : '—']].map(([x, y]) => `<div><small>${x}</small><b>${y}</b></div>`).join('')}</div>
+      ${(a.months || []).length ? `<div class="small muted mt">${(a.months || []).slice().sort((x, y) => y.ym.localeCompare(x.ym)).slice(0, 6).map(m => `${ymLabel(m.ym)}: <b class="${m.pnl >= 0 ? 'cr' : 'dr'}">${rs(m.pnl)}</b>`).join(' · ')}</div>` : ''}</div>`; }).join('');
+  return head + chart + cards;
+}
+function algoEdit(id) {
+  const me = P('me'); me.algos = me.algos || []; const a = id ? me.algos.find(x => x.id === id) : null;
+  const d = a || { name: '', owner: PFP() === 'wife' ? 'wife' : 'me', platform: 'Tradetron', broker: '', market: '', capital: '', planCost: '', planCycle: 'month', status: 'running' };
+  modal(a ? '✏️ ' + esc(a.name) : '＋ Add algo', `<div class="frow"><div class="fld"><label>Strategy name</label><input class="inp" id="al_n" value="${esc(d.name)}" placeholder="e.g. ETH Polar Wave"></div><div class="fld"><label>Whose</label><select class="inp" id="al_o"><option value="me" ${d.owner === 'me' ? 'selected' : ''}>RB</option><option value="wife" ${d.owner === 'wife' ? 'selected' : ''}>${esc(wifeName())}</option></select></div></div>
+    <div class="frow"><div class="fld"><label>Runs on</label><input class="inp" id="al_p" value="${esc(d.platform)}"></div><div class="fld"><label>Broker / exchange</label><input class="inp" id="al_b" list="al_bl" value="${esc(d.broker)}"><datalist id="al_bl"><option value="Delta Exchange India"><option value="Zerodha Kite"><option value="Flattrade"><option value="Shoonya"></datalist></div><div class="fld"><label>Market</label><input class="inp" id="al_m" value="${esc(d.market || '')}" placeholder="e.g. Crypto options, Nifty options"></div></div>
+    <div class="frow"><div class="fld"><label>Capital (₹)</label><input class="inp" id="al_c" type="number" value="${esc(d.capital)}"></div><div class="fld"><label>Tradetron plan cost (₹)</label><input class="inp" id="al_pc" type="number" value="${esc(d.planCost)}"></div><div class="fld"><label>Per</label><select class="inp" id="al_pcy">${['month', 'quarter', 'year'].map(x => `<option ${d.planCycle === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="fld"><label>Status</label><select class="inp" id="al_s"><option value="running" ${d.status !== 'stopped' ? 'selected' : ''}>Running</option><option value="stopped" ${d.status === 'stopped' ? 'selected' : ''}>Stopped</option></select></div></div>`,
+    `${a ? '<button class="btn dan" id="al_d">Delete</button>' : ''}<span style="flex:1"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="al_sv">Save</button>`, {
+    onMount: m => { $('#al_sv', m).onclick = () => { const v = { name: $('#al_n', m).value.trim(), owner: $('#al_o', m).value, platform: $('#al_p', m).value.trim(), broker: $('#al_b', m).value.trim(), market: $('#al_m', m).value.trim(), capital: +$('#al_c', m).value || 0, planCost: +$('#al_pc', m).value || 0, planCycle: $('#al_pcy', m).value, status: $('#al_s', m).value };
+      if (!v.name) { toast('Name it'); return; } if (a) { Object.assign(a, v); touch(a); } else me.algos.push(touch(Object.assign({ id: 'al_' + uid(), months: [] }, v))); save(); closeModal(); rerender(); };
+      if (a) $('#al_d', m).onclick = () => confirmBox('Delete this algo?', '', 'Delete', () => { a.deleted = true; touch(a); save(); rerender(); }, true); } });
+}
+Object.assign(ACT, {
+  algoEdit: el => algoEdit(el.dataset.id),
+  algoMonth: el => { const a = P('me').algos.find(x => x.id === el.dataset.id); if (!a) return; const pm = prevMonth(ym(today()));
+    modal('＋ P&L for a month — ' + esc(a.name), `<div class="frow"><div class="fld"><label>Month</label><input class="inp" id="am_m" type="month" value="${pm}"></div><div class="fld"><label>Profit / loss (₹, minus for loss)</label><input class="inp" id="am_p" type="number"></div><div class="fld"><label>Fees that month (₹)</label><input class="inp" id="am_c" type="number" value="${a.planCycle === 'month' ? a.planCost || '' : ''}"></div></div>`, `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="am_s">Save</button>`, {
+      onMount: m => $('#am_s', m).onclick = () => { const k = $('#am_m', m).value; if (!k) return; a.months = (a.months || []).filter(x => x.ym !== k); a.months.push({ ym: k, pnl: +$('#am_p', m).value || 0, cost: +$('#am_c', m).value || 0 }); touch(a); save(); closeModal(); rerender(); } }); },
+});
+
+/* ---------- overview ---------- */
+function pfOverview() {
+  const profs = pfProfs(), items = pfItems(profs), pols = POLS(profs), algos = live(P('me').algos || []).filter(a => profs.includes(a.owner || 'me'));
+  const mfV = pfSum(items.filter(i => i.type === 'mf'), 'value'), eqV = pfSum(items.filter(i => i.type === 'equity'), 'value'), inv = pfSum(items, 'invested');
+  const ulip = pols.filter(p => p.kind === 'ulip').reduce((s, p) => { const v = (p.values || []).slice().sort((a, b) => a.date.localeCompare(b.date)).pop(); return s + (v ? v.value : 0); }, 0);
+  const algoCap = algos.reduce((s, a) => s + (+a.capital || 0), 0);
+  const total = mfV + eqV + ulip + algoCap;
+  const life = pols.filter(p => p.kind !== 'health').reduce((s, p) => s + (+p.cover || 0), 0), health = pols.filter(p => p.kind === 'health').reduce((s, p) => s + (+p.totalCover || +p.cover || 0), 0);
+  const fy = fyNum(today()), [ff, ft] = fyRange(fy), apnl = algos.reduce((s, a) => s + (a.months || []).filter(m => m.ym + '-01' >= ff && m.ym + '-01' <= ft).reduce((x, m) => x + (+m.pnl || 0), 0), 0);
+  const head = `<div class="grid g4">${kpi('💼 Money invested', rs(total), 'MF + stocks + ULIP + algo capital', 'acc')}${kpi('📈 Stocks & MF P&L', items.length ? `<span class="${mfV + eqV - inv >= 0 ? 'cr' : 'dr'}">${rs(mfV + eqV - inv)}</span>` : '—', items.length ? ((mfV + eqV - inv) / inv * 100).toFixed(1) + '% on ' + rs(inv) : 'upload holdings', 'grn')}${kpi('🛡️ Insurance cover', rsShort(life) + ' life', rsShort(health) + ' health (with bonuses)', 'vio')}${kpi('🤖 Algo P&L ' + fyL(fy), algos.length ? `<span class="${apnl >= 0 ? 'cr' : 'dr'}">${rs(apnl)}</span>` : '—', algos.length + (algos.length === 1 ? ' algo' : ' algos'), 'amb')}</div>`;
+  const parts = [{ label: 'Mutual funds', value: mfV, color: '#8b5cf6' }, { label: 'Stocks & ETFs', value: eqV, color: '#06b6d4' }, { label: 'ULIP (policy value)', value: ulip, color: '#10b981' }, { label: 'Algo capital', value: algoCap, color: '#f59e0b' }].filter(x => x.value > 0);
+  const donutC = `<div class="card mt"><h3>🍩 Where your money is</h3>${parts.length ? donut(parts, 'Total', total) : '<div class="muted small">Upload holdings or add policies to see this.</div>'}</div>`;
+  const prem = pols.map(p => ({ label: (p.short || p.plan), value: Math.round(p.freq === 'monthly' ? p.premium * 12 : p.freq === 'every3y' ? p.premium / 3 : +p.premium || 0) })).filter(x => x.value);
+  const premC = `<div class="card mt"><h3>💸 Premiums per year</h3>${prem.length ? hbars(prem) : '<div class="muted small">No policies yet.</div>'}</div>`;
+  const links = `<div class="grid g3 mt">${[['hold', '📈', 'Stocks & MF', items.length ? items.length + ' holdings · ' + rs(mfV + eqV) : 'Upload Zerodha XLSX'], ['ins', '🛡️', 'Insurance', pols.length + ' policies'], ['algo', '🤖', 'Algo trading', algos.length ? algos.length + ' algos' : 'Add your algos']].map(([k, i, t, s]) => `<button class="fdchip" data-act="pfSec" data-v="${k}"><span>${i}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+  return head + links + `<div class="grid g2">${donutC}${premC}</div>`;
+}
+
+/* ---------- premiums, tax pack and Home ---------- */
+{ const _ht = homeTodo; homeTodo = function () { const out = _ht(); try { live(P('me').policies || []).filter(p => p.check).forEach(p => out.push(['🛡️', esc(p.short || p.plan) + ': please check', esc(p.check), `data-act="go" data-tab="pf"`, 'amb', 'Open'])); } catch (e) { } return out; }; }
+
+// tax pack: premiums for the chosen FY, by section
+function polFyPremium(p, y) {
+  const [f, t] = fyRange(y), td = today();
+  if (p.freq === 'monthly') { let n = 0; for (let k = ym(p.start || f); k + '-01' <= t && k + '-01' <= td; k = nextMonth(k)) { const d = k + '-' + (p.start || '2000-01-19').slice(8); if (d >= f && d <= t && d >= (p.start || '')) n++; } return n * p.premium; }
+  if (p.freq === 'every3y') { const a = p.periodFrom, b = p.periodTo; if (!a) return 0; return a <= t && b >= f ? Math.round(p.premium / 3) : 0; }
+  const yr = (p.years || []).find(x => x.fy === y); if (yr) return yr.premium || 0;
+  const md = (p.nextDue || '').slice(5); if (!md) return 0; const d = (md >= '04-01' ? y : y + 1) + '-' + md; return d >= (p.start || '') && d <= td ? p.premium : 0;
+}
+{ const _tx = VIEWS.tax; VIEWS.tax = () => { const h = _tx(); try { const y = VIEW.sub.taxFy ?? fyNum(today()) - 1; const pols = live(P('me').policies || []); if (!pols.length) return h;
+  const rows = pols.map(p => ({ p, v: polFyPremium(p, y), sec: p.kind === 'health' ? '80D' : '80C' })).filter(r => r.v);
+  const t80c = rows.filter(r => r.sec === '80C').reduce((s, r) => s + r.v, 0), t80d = rows.filter(r => r.sec === '80D').reduce((s, r) => s + r.v, 0);
+  return h + `<div class="card mt"><h3>🛡️ Insurance premiums ${fyL(y)} <small>from Portfolio · as per policy schedule</small></h3>${rows.length ? rows.map(r => `<div class="row"><div class="mid" style="flex:1"><div class="t1">${esc(r.p.short || r.p.plan)}</div><div class="t2">${r.sec}${r.p.freq === 'every3y' ? ' · 3-year premium split equally across the years it covers' : r.p.freq === 'monthly' ? ' · monthly premiums due in this FY' : ''}</div></div><b class="num">${rs(r.v)}</b></div>`).join('') + `<div class="flex mt small"><span>80C total: <b>${rs(t80c)}</b></span><span class="sp"></span><span>80D total: <b>${rs(t80d)}</b></span></div><div class="small muted mt">Check against the premium-paid certificates before filing. Whether you can claim these depends on the tax regime you choose.</div>` : '<div class="muted small">No premiums in this year.</div>'}</div>`; } catch (e) { return h; } }; }
+
+/* ============ v5.1 — one-time "paste code" with personal details (never part of the public app code) ============ */
+function dataPasteApply(txt) {
+  const m = String(txt || '').trim().match(/^BWF-DATA:1:([A-Za-z0-9+/=\s]+)$/); if (!m) throw new Error('That isn’t a BlueWave data code — copy the whole code starting with BWF-DATA:1:');
+  const bin = atob(m[1].replace(/\s+/g, '')), bytes = Uint8Array.from(bin, c => c.charCodeAt(0)), d = JSON.parse(new TextDecoder().decode(bytes));
+  const me = P('me'); let n = 0;
+  ['flat', 'policies', 'algos', 'folders', 'bills', 'holdings'].forEach(c => (d[c] || []).forEach(r => {
+    me[c] = me[c] || []; const ex = me[c].find(x => x.id === r.id);
+    if (ex) { if (c === 'bills') { ['name', 'amount', 'cycle', 'cat', 'kind', 'ftype', 'provider', 'match', 'autopay', 'refNo', 'cover', 'notes', 'folders', 'policyId'].forEach(k => { if (r[k] !== undefined) ex[k] = r[k]; }); } else Object.assign(ex, r); touch(ex); }
+    else me[c].push(touch(Object.assign({}, r, c === 'bills' ? { payments: r.payments || [], priceLog: [] } : {}))); n++;
+  }));
+  if (d.wifeHoldings) d.wifeHoldings.forEach(r => { const w = P('wife'); w.holdings = w.holdings || []; if (!w.holdings.some(x => x.id === r.id)) { w.holdings.push(touch(r)); n++; } });
+  save(); return { n, what: d.label || '' };
+}
+ACT.dataPaste = () => modal('📋 Paste data code', `<div class="small" style="margin-bottom:8px">Paste the code you got (it starts with <b>BWF-DATA:1:</b>). It loads your details into this device only, encrypted with your PIN — then sync to copy them to your other devices. Pasting it again just refreshes the same records.</div><textarea class="inp" id="dp_t" rows="7" placeholder="BWF-DATA:1:…" style="font-family:monospace;font-size:11px"></textarea><div class="flex mt" style="gap:8px"><button class="btn sm" id="dp_f">📄 Or choose the .txt file</button><span class="muted small">the file you downloaded from the chat</span></div>`,
+  `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="dp_go">Load</button>`, {
+  onMount: m => { $('#dp_f', m).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,text/plain'; i.onchange = async () => { if (i.files[0]) $('#dp_t', m).value = (await i.files[0].text()).trim(); }; i.click(); }; $('#dp_go', m).onclick = () => { try { const r = dataPasteApply($('#dp_t', m).value); closeModal(); rerender(); toast(`Loaded ${r.n} records${r.what ? ' — ' + r.what : ''}`); } catch (e) { toast(e.message); } }; } });
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(r=>{window.__swReg=r;r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){document.querySelectorAll('.toast.upd').forEach(x=>x.remove());const b=document.createElement('div');b.className='toast upd';b.innerHTML='✨ New version ready — <b>tap to update</b>';b.onclick=()=>{window.bwfApplyUpdate?window.bwfApplyUpdate():location.reload()};document.body.appendChild(b);}});});}).catch(()=>{});}</script>
 </body></html>
