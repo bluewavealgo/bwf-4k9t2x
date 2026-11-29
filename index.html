@@ -738,6 +738,10 @@ details.ffold>*:not(summary){margin:8px 10px!important}
 .v5row .dpct{flex-direction:column-reverse;align-items:center}.v5row .dsvg{width:170px}.v5row .dleg{width:100%}
 .bnav.v5b button{position:relative}.bnav.v5b .rb{position:absolute;top:2px;left:calc(50% + 6px);right:auto}
 @media(max-width:760px){#content svg:not(.ring){max-width:100%}}
+.pfile{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.pfile:first-of-type{border-top:0}.pfile>span:first-child{font-size:18px}.pfile .mid{flex:1;min-width:0}.pfile .t1{font-weight:650;font-size:13px}.pfile .t2{font-size:11.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ustrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:6px 0 8px}
+.um{border-radius:10px;padding:6px 4px;text-align:center;background:var(--card2);border:1px solid var(--line)}.um small{display:block;font-size:10.5px;color:var(--tx3);font-weight:700}.um b{display:block;font-size:15px}.um i{display:block;font-size:9.5px;color:var(--tx3);font-style:normal;min-height:12px}
+.um.ok{background:color-mix(in srgb,#10b981 10%,var(--card));border-color:color-mix(in srgb,#10b981 35%,transparent)}.um.miss{background:color-mix(in srgb,#ef4444 9%,var(--card));border-color:color-mix(in srgb,#ef4444 35%,transparent)}
 </style></head>
 <body><div id="app"></div>
 <noscript>Please enable JavaScript to use BlueWave Finance.</noscript>
@@ -1166,7 +1170,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.0';
+const APP_VER = '6.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1242,7 +1246,7 @@ const CATS = [
   ['self', 'Self-transfer', '🔄', 'xfer', 'xfer'], ['friend', 'Friends (lend/borrow)', '🤝', 'xfer', 'xfer'], ['fromhusband', 'Received from Ritesh', '👨', 'xfer', 'xfer'],
   ['tohusband', 'Sent to Ritesh', '👨', 'xfer', 'xfer'], ['fromson', 'Son → Dad (repaid / given)', '👨', 'xfer', 'xfer'], ['toson', 'Dad → son (taken)', '👦', 'xfer', 'xfer'], ['cardpay', 'Card bill (card spends counted)', '💳', 'xfer', 'xfer'], ['fromdad', 'Received from Dad (owed)', '👨', 'xfer', 'xfer'],
 ];
-CATS.push(['gold', 'Gold', '🪙', 'inv', 'invest'], ['crypto', 'Crypto F&O (Delta)', '🪙', 'inv', 'invest'], ['friendnr', 'Paid for people (not returned)', '🎁', 'exp', 'family'], ['flat', 'HFC Aura 702 (flat)', '🏠', 'inv', 'invest']);
+CATS.push(['gold', 'Gold', '🪙', 'inv', 'invest'], ['crypto', 'Crypto F&O (Delta)', '🪙', 'inv', 'invest'], ['friendnr', 'Paid for people (not returned)', '🎁', 'exp', 'family'], ['flat', 'HFC Aura 702 (flat)', '🏠', 'inv', 'invest'], ['ulip', 'ULIP premium (insurance + investment)', '💚', 'inv', 'invest']);
 CATS.forEach(c => { c[4] = GROUP_REMAP[c[4]] || c[4];
   if (c[0] === 'wife') { c[1] = 'Sent to ABB'; c[3] = 'abb'; c[4] = 'abb'; }
   if (c[0] === 'tools') { c[1] = 'Trading tools & apps (Tradetron…)'; c[4] = 'misc'; }
@@ -7414,7 +7418,7 @@ function pfIns() {
     const facts = [['Insurer', p.insurer], ['Policy no.', p.policyNo], ['Members', (p.memberNames || []).join(', ')], ['Cover', !p.cover ? 'not added yet' : p.kind === 'health' ? rs(p.cover) + ' base' + (p.totalCover ? ' · ' + rs(p.totalCover) + ' with bonuses' : '') : rs(p.cover)], ['Premium', rs(p.premium) + ' ' + (CYCLES[p.freq] || p.freq || '').toLowerCase()], ['Started', p.start ? fmtDate(p.start) : '—'], [p.kind === 'health' ? 'Policy period' : 'Ends', p.kind === 'health' ? (p.periodFrom ? fmtDate(p.periodFrom) + ' → ' + fmtDate(p.periodTo) : '—') : p.maturity ? fmtDate(p.maturity) : p.term ? p.term + '-year term' : '—'], ['Next premium', p.nextDue ? fmtDate(p.nextDue) : '—'], ['Nominee', p.nominee || '—'], ['Add-on', p.addon || '']].filter(x => x[1]);
     return `<div class="card mt"><div class="flex" style="gap:10px;flex-wrap:nowrap"><span class="itile" style="--ic:${col}">${ic}</span><div style="flex:1;min-width:0"><div class="b" style="font-size:15px">${esc(p.plan)}</div><div class="small muted">${kl} · ${esc(p.insurer || '')}</div></div><button class="btn sm ghost" data-act="polEdit" data-id="${p.id}">✏️</button></div>
       ${p.check ? `<div class="alert amb mt">❓ <div>${esc(p.check)}</div><span class="sp"></span><button class="btn sm" data-act="polCheck" data-id="${p.id}">Done</button></div>` : ''}
-      <div class="polf">${facts.map(([a, b]) => `<div><small>${a}</small><b>${String(b).startsWith('₹') || /<span/.test(b) ? b : esc(b)}</b></div>`).join('')}</div>${p.notes ? `<div class="small muted mt" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}${ulip}${rec}</div>`;
+      <div class="polf">${facts.map(([a, b]) => `<div><small>${a}</small><b>${String(b).startsWith('₹') || /<span/.test(b) ? b : esc(b)}</b></div>`).join('')}</div>${p.notes ? `<div class="small muted mt" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}${ulip}${rec}<!--pfx:${p.id}--></div>`;
   }).join('');
   const hp = L.find(p => p.kind === 'health' && (p.years || []).length > 1);
   const hc = hp ? `<div class="card mt"><h3>📈 ${esc(hp.short || 'Health')} — premium vs cover</h3>${barChart(hp.years.map(y => y.period.replace(/20(\d\d)-(\d\d)/, '$1-$2')), [{ name: 'Premium', color: '#f59e0b', values: hp.years.map(y => y.premium || 0) }], { h: 180, line: { name: 'Cover ÷ 100', color: '#10b981', values: hp.years.map(y => Math.round((y.cover || 0) / 100)) } })}<div class="small muted">Line = your total cover (shown ÷ 100 to fit the same scale).</div></div>` : '';
@@ -7669,6 +7673,155 @@ ACT.efSet = () => { const cur = S.settings.efMonths || 12; modal('🛟 Emergency
 { const _nw = VIEWS.worth; VIEWS.worth = () => { const h = _nw(); try { const who = VIEW.sub.nwWho || 'me', profs = who === 'house' ? ['me', 'wife'] : ['me'], N = netWorthAt(profs, today()), pf = pfValueNow(profs), fl = flatPaidNow(); if (!pf && !fl) return h;
   const add = `<div class="card mt v5nw"><h3>💎 Full net worth <small>as on Home</small></h3><div class="polf">${[['🏦 Bank + assets − loans', rs(N.net)], ['📈 Stocks, MF & ULIP', rs(pf)], ['🏠 HFC Aura 702 paid so far', rs(fl)], ['💎 Total', '<span class="cr">' + rs(N.net + pf + fl) + '</span>']].filter(x => x[1] !== '₹0').map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('')}</div></div>`;
   return injectAfter(h, '.grid.g4', add); } catch (e) { return h; } }; }
+
+/* ============ v6.1 — files on policies & holdings, Axis ULIP auto-debit strip, Zerodha Tax P&L reader ============ */
+const PDOC_T = {
+  term: ['Premium receipt', 'Premium-paid certificate (80C)', 'Policy document', 'Other'],
+  ulip: ['Premium-paid statement (80C)', 'ULIP account statement', 'Policy pack', 'Other'],
+  life: ['Premium receipt', 'Premium-paid certificate (80C)', 'Policy document', 'Other'],
+  health: ['Policy certificate / premium acknowledgement (80D)', 'Policy wording', 'Health card', 'Claim papers', 'Other'],
+};
+const RECEIPT_T = /receipt|certificate|premium-paid|acknowledgement/i;
+const HOLD_T = ['Holdings statement', 'Tax P&L', 'Capital gains statement', 'CAS (CAMS / KFintech)', 'Contract notes', 'Ledger', 'Dividend report', 'Other'];
+const HOLD_P = ['Zerodha', 'Zerodha Coin', 'NJ E-Wealth', 'Other'];
+const INS_MAP = { term: 'term', ulip: 'life', life: 'life', health: 'health' };
+const polDocs = p => docs('me').filter(d => d.policyId === p.id).sort((a, b) => b.fy - a.fy || String(b.date || '').localeCompare(String(a.date || '')));
+const holdDocs = k => docs(k).filter(d => d.hold).sort((a, b) => b.fy - a.fy);
+const fyYears = () => { const ys = []; for (let y = fyNum(today()) + 1; y >= 2015; y--) ys.push(y); return ys; };
+function fileRow(k, d) {
+  const loc = DOCF.local.has(d.id);
+  return `<div class="pfile"><span>${/statement|holdings|tax|capital|cas|ledger|contract|dividend/i.test(d.docType || d.report || '') ? '📊' : '📄'}</span><div class="mid"><div class="t1">${esc(d.docType || d.report || d.title)}${d.taxpnl ? ' <span class="pill grn" style="font-size:10px">read ✓</span>' : ''}</div><div class="t2">${fyL(d.fy)}${d.platform ? ' · ' + esc(d.platform) : ''}${d.file ? ' · ' + esc(d.file.name) : ''}${d.note ? ' · ' + esc(d.note) : ''}${d.file && !loc && !d.drive ? ' · ⚠️ on another device' : ''}</div></div>
+    <span style="white-space:nowrap">${d.file && (loc || d.drive) ? `<button class="btn sm" data-act="docOpen" data-prof="${k}" data-id="${d.id}">${loc ? 'Open' : '☁️ Get'}</button><button class="btn sm ghost" data-act="docDl" data-prof="${k}" data-id="${d.id}">⬇</button>` : ''}<button class="btn sm ghost" data-act="pfDocDel" data-prof="${k}" data-id="${d.id}" title="Delete">🗑</button></span></div>`;
+}
+// one upload window for policies and holdings
+function pfUpload(o) {
+  const k = o.prof || 'me', p = o.policyId && P('me').policies.find(x => x.id === o.policyId);
+  const types = p ? (PDOC_T[p.kind] || PDOC_T.life) : HOLD_T;
+  const fy0 = fyNum(today()) - (p ? 0 : 1);
+  modal('📎 Upload — ' + esc(p ? (p.short || p.plan) : 'Stocks & MF'), `<div class="frow"><div class="fld"><label>What is it?</label><select class="inp" id="pu_t">${types.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
+      <div class="fld"><label>Financial year</label><select class="inp" id="pu_fy">${fyYears().map(y => `<option value="${y}" ${y === fy0 ? 'selected' : ''}>${fyL(y)}</option>`).join('')}</select></div>
+      ${p ? '' : `<div class="fld"><label>Platform</label><select class="inp" id="pu_pl">${HOLD_P.map(x => `<option>${x}</option>`).join('')}</select></div>`}</div>
+    <div class="fld mt"><label>File (PDF, photo or XLSX)</label><input class="inp" id="pu_f" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.xlsx,.xls,.csv"></div>
+    <div id="pu_x"></div>
+    <div class="fld mt"><label>Note (optional)</label><input class="inp" id="pu_n"></div>
+    <div class="small muted mt">🔒 Encrypted on this device · shown here, in 📂 Documents and in the FY checklist${S.settings.sync.files ? ' · copied to your Drive at the next Sync' : ''}.</div>`,
+    `<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" id="pu_s">Save</button>`, {
+    onMount: m => {
+      let tp = null;
+      const extra = () => { const t = $('#pu_t', m).value, x = $('#pu_x', m);
+        if (p && p.kind === 'ulip' && /ULIP account statement/.test(t)) x.innerHTML = `<div class="frow mt"><div class="fld"><label>Statement date</label><input class="inp" id="pu_vd" type="date"></div><div class="fld"><label>Premium paid so far (₹)</label><input class="inp" id="pu_vp" type="number"></div><div class="fld"><label>Policy value (₹)</label><input class="inp" id="pu_vv" type="number"></div></div><div class="small muted">These update the value chart on the policy.</div>`;
+        else if (!p && t === 'Tax P&L') x.innerHTML = `<div class="small mt" id="pu_tp">Choose the Zerodha Console <b>Tax P&L XLSX</b> — the figures are read automatically and you can check them before saving.</div>`;
+        else x.innerHTML = ''; };
+      $('#pu_t', m).onchange = extra; extra();
+      $('#pu_f', m).onchange = async () => { const f = $('#pu_f', m).files[0]; if (!f || !$('#pu_tp', m) || !/\.xlsx?$/i.test(f.name)) return;
+        try { tp = readTaxPnl(await f.arrayBuffer()); if (tp.fy) $('#pu_fy', m).value = tp.fy;
+          $('#pu_tp', m).innerHTML = `<div class="sec">Read from the file — check and correct if needed</div><div class="frow">${TP_F.map(([key, lab]) => `<div class="fld"><label>${lab}</label><input class="inp" type="number" data-tp="${key}" value="${tp[key] != null ? Math.round(tp[key]) : ''}"></div>`).join('')}</div>${tp.found ? '' : '<div class="small dr">Couldn’t find the totals in this file — type them in, or save it as a file only.</div>'}`;
+        } catch (e) { $('#pu_tp', m).innerHTML = '<div class="small dr">Could not read this file: ' + esc(e.message) + '</div>'; } };
+      $('#pu_s', m).onclick = async () => {
+        const f = $('#pu_f', m).files[0], t = $('#pu_t', m).value, fy = +$('#pu_fy', m).value;
+        if (!f && !(p && /ULIP account statement/.test(t))) { toast('Choose a file'); return; }
+        if (f && f.size > 25 * 1048576) { toast('File is larger than 25 MB'); return; }
+        $('#pu_s', m).disabled = true; $('#pu_s', m).textContent = 'Saving…';
+        const pr = P(k); pr.docs = pr.docs || [];
+        const d = { id: uid(), fy, docType: t, note: $('#pu_n', m).value.trim(), date: today() };
+        if (p) Object.assign(d, { kind: 'ins', policyId: p.id, insType: INS_MAP[p.kind] || 'life', insurer: p.insurer || '', policyNo: p.policyNo || '', title: (p.short || p.plan) + ' · ' + t });
+        else { const pl = $('#pu_pl', m).value; Object.assign(d, /^CAS/.test(t) ? { kind: 'mf', provider: 'CAS (CAMS / KFintech)' } : { kind: 'broker', broker: pl, report: t }, { hold: true, platform: pl, title: pl + ' · ' + t }); }
+        if (f) { await fileSaveLocal(d.id, new Uint8Array(await f.arrayBuffer())); d.file = { name: f.name, size: f.size, type: f.type || 'application/pdf' }; d.drive = false; }
+        const tpi = $$('[data-tp]', m); if (tpi.length) { d.taxpnl = {}; tpi.forEach(i => { if (i.value !== '') d.taxpnl[i.dataset.tp] = +i.value; }); d.pnl = ['stcg', 'ltcg', 'intraday', 'fno'].reduce((s, x) => s + (d.taxpnl[x] || 0), 0); }
+        pr.docs.push(touch(d));
+        if (p) { // receipts checklist + ULIP value
+          if (RECEIPT_T.test(t)) { p.years = p.years || []; let y = p.years.find(x => x.fy === fy); if (!y) { y = { period: fyL(fy), fy, premium: '' }; p.years.push(y); } y.receipt = true; y.docId = d.id; }
+          if ($('#pu_vv', m) && +$('#pu_vv', m).value) { p.values = p.values || []; p.values.push({ date: $('#pu_vd', m).value || today(), paid: +$('#pu_vp', m).value || 0, value: +$('#pu_vv', m).value }); }
+          touch(p);
+        }
+        save(); closeModal(); rerender(); toast('Saved');
+      };
+    } });
+}
+Object.assign(ACT, {
+  pfUp: el => pfUpload({ policyId: el.dataset.pol, prof: el.dataset.prof }),
+  pfDocDel: el => { const d = docs(el.dataset.prof).find(x => x.id === el.dataset.id); if (!d) return; confirmBox('Delete this file?', esc(d.title || ''), 'Delete', async () => {
+    try { await IDB.del('file_' + d.id); DOCF.local.delete(d.id); if (d.drive) await callScript({ key: S.settings.sync.key, action: 'delFile', name: 'f_' + d.id }); } catch (e) { }
+    if (d.policyId) { const p = P('me').policies.find(x => x.id === d.policyId); const y = p && (p.years || []).find(x => x.docId === d.id); if (y) { y.receipt = !!y.receiptOld; delete y.docId; touch(p); } }
+    removeRec(P(el.dataset.prof).docs, d.id); save(); rerender(); }, true); },
+});
+
+/* ---------- Zerodha Console Tax P&L (XLSX) ---------- */
+const TP_F = [['stcg', 'Short-term gains (equity)'], ['ltcg', 'Long-term gains (equity)'], ['intraday', 'Intraday / speculative'], ['fno', 'F&O (non-speculative)'], ['div', 'Dividends'], ['charges', 'Charges']];
+function readTaxPnl(buf) {
+  const wb = XLSX.read(buf, { type: 'array' }), out = { found: false };
+  const num = v => { if (typeof v === 'number') return v; const s = String(v || '').replace(/[,₹\s]/g, ''); return /^-?\d+(\.\d+)?$/.test(s) ? +s : null; };
+  const firstNum = (r, i) => { for (let j = i + 1; j < r.length; j++) { const n = num(r[j]); if (n != null) return n; } return null; };
+  wb.SheetNames.forEach(sn => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' }), isFno = /f&o|fno|deriv/i.test(sn), isDiv = /dividend/i.test(sn);
+    rows.forEach(r => r.forEach((c, i) => {
+      const s = String(c || '').trim(); if (!s || s.length > 80) return;
+      const fy = s.match(/(20\d\d)-0?4-01\s+to\s+(20\d\d)-0?3-31/) || s.match(/FY\s*(20\d\d)\s*-\s*\d\d/i); if (fy && !out.fy) out.fy = +fy[1];
+      const v = firstNum(r, i); if (v == null) return;
+      const set = (key, val) => { if (out[key] == null) { out[key] = val; out.found = true; } };
+      if (/^intraday|speculat/i.test(s) && !/non.?speculat/i.test(s)) set('intraday', v);
+      else if (/^short\s*term/i.test(s) && !isFno) set('stcg', v);
+      else if (/^long\s*term/i.test(s) && !isFno) set('ltcg', v);
+      else if (/non.?speculat|^f&o|futures|^options/i.test(s) || (isFno && /^(realized|realised|net)?\s*(profit|p&l|pnl)/i.test(s))) set('fno', v);
+      else if ((isDiv && /^total/i.test(s)) || /^(total\s*)?dividend/i.test(s)) set('div', v);
+      else if (/^(total\s*)?charges|^brokerage/i.test(s)) set('charges', v);
+    }));
+  });
+  return out;
+}
+// tax pack: figures from uploaded Tax P&L files
+{ const _tx = VIEWS.tax; VIEWS.tax = () => { const h = _tx(); try { const y = VIEW.sub.taxFy ?? fyNum(today()) - 1, L = ['me', 'wife'].flatMap(k => docs(k).filter(d => d.fy === y && d.taxpnl).map(d => ({ k, d }))); if (!L.length) return h;
+  const sum = key => L.reduce((s, x) => s + (+x.d.taxpnl[key] || 0), 0);
+  return h + `<div class="card mt"><h3>📈 Trading & investment income ${fyL(y)} <small>from your uploaded Tax P&L files</small></h3><div class="polf">${TP_F.map(([key, lab]) => `<div><small>${lab}</small><b class="num ${sum(key) < 0 ? 'dr' : ''}">${rs(sum(key))}</b></div>`).join('')}</div>
+    <div class="small muted mt">${L.map(x => esc((x.k === 'wife' ? wifeName() + ' · ' : '') + (x.d.platform || x.d.broker || '') + ' · ' + (x.d.file ? x.d.file.name : ''))).join(' · ')} — check with your CA before filing.</div></div>`; } catch (e) { return h; } }; }
+
+/* ---------- Axis Max Life: UPI AutoPay from RB Kotak NRO, counted as Invested ---------- */
+function axisSetup() {
+  const me = P('me'), p = live(me.policies || []).find(x => x.id === 'po_axis_ulip'); if (!p) return false; let ch = false;
+  const nro = live(me.accounts).find(a => /kotak/i.test(a.name + ' ' + (a.bank || '')) && /nro/i.test(a.name + ' ' + (a.type || '')));
+  if (p.match !== 'AXIS MAX LIFE') { p.match = 'AXIS MAX LIFE'; p.payVia = 'UPI AutoPay'; p.paidKnown = p.paidKnown || p.paidCount || 0; touch(p); ch = true; }
+  if (nro && p.debitAcc !== nro.id) { p.debitAcc = nro.id; touch(p); ch = true; }
+  const b = live(me.bills).find(x => x.policyId === p.id || x.id === 'bl_axis_ulip');
+  if (b && (b.match !== 'AXIS MAX LIFE' || b.cat !== 'ulip' || !b.autopay || (nro && b.account !== nro.id))) { Object.assign(b, { match: 'AXIS MAX LIFE', cat: 'ulip', autopay: true, method: 'UPI', account: nro ? nro.id : b.account }); touch(b); ch = true; }
+  // every "UPI/AXIS MAX LIFE" debit → this policy, counted as Invested
+  live(me.txns).forEach(t => { if (t.dir === 'dr' && /AXIS\s*MAX\s*LIFE/i.test(t.desc + ' ' + (t.payee || '')) && (t.cat !== 'ulip' || t.policyId !== p.id)) { t.cat = 'ulip'; t.policyId = p.id; if (b && !t.billId) t.billId = b.id; touch(t); ch = true; } });
+  return ch;
+}
+{ const _mg = migrate; migrate = function () { const r = _mg.apply(this, arguments); try { if (axisSetup()) persist && persist(); } catch (e) { } return r; }; }
+{ const _dp = dataPasteApply; dataPasteApply = function () { const r = _dp.apply(this, arguments); try { if (axisSetup()) save(); } catch (e) { } return r; }; }
+{ const _imp = typeof importRows === 'function' ? importRows : null; if (_imp) importRows = function () { const r = _imp.apply(this, arguments); try { if (axisSetup()) save(); } catch (e) { } return r; }; }
+function ulipMonths(p) {
+  const td = today(), start = ym(p.start || td), end = ym(td), me = P('me');
+  const tx = live(me.txns).filter(t => t.policyId === p.id && t.dir === 'dr');
+  const out = []; let i = 0;
+  for (let k = start; k <= end; k = nextMonth(k), i++) {
+    const [f, t] = monthRange(k), hit = tx.filter(x => x.date >= f && x.date <= t), due = k + '-' + (p.start || '2000-01-19').slice(8);
+    out.push({ k, hit, st: hit.length ? 'ok' : i < (p.paidKnown || 0) ? 'ins' : due > td ? 'due' : 'miss' });
+  }
+  return out;
+}
+{ const _pi = pfIns; pfIns = function () { let h = _pi(); try {
+  live(P('me').policies || []).forEach(p => {
+    // files block on every policy card
+    const pd = polDocs(p);
+    const files = `<div class="sec">📎 Files <small>${pd.length}</small><span class="sp"></span><button class="btn sm pri" data-act="pfUp" data-pol="${p.id}" data-prof="me">📎 Upload</button></div>${pd.length ? pd.map(d => fileRow('me', d)).join('') : `<div class="muted small">${p.kind === 'ulip' ? 'Upload the yearly premium-paid statement (80C), the yearly ULIP account statement and the policy pack — no monthly receipts needed.' : p.kind === 'health' ? 'Upload each policy certificate / premium acknowledgement (for 80D), the policy wording and health cards.' : 'Upload the premium receipt or premium-paid certificate each year (for 80C) and the policy document.'}</div>`}`;
+    let strip = '';
+    if (p.kind === 'ulip' && p.match) { const ms = ulipMonths(p), paid = ms.filter(x => x.st === 'ok' || x.st === 'ins').length, miss = ms.filter(x => x.st === 'miss');
+      p.paidCount = paid; const acc = p.debitAcc ? accName('me', p.debitAcc) : 'your bank';
+      strip = `<div class="sec">🔁 ${esc(p.payVia || 'Auto-debit')} · ₹${(+p.premium).toLocaleString('en-IN')} on the ${+(p.start || '2000-01-19').slice(8)}th from ${esc(acc)}</div>
+        <div class="ustrip">${ms.map(x => `<div class="um ${x.st}" title="${x.hit.length ? x.hit.map(t => fmtDate(t.date) + ' ' + rs(t.amount)).join(', ') : x.st === 'ins' ? 'Paid as per the insurer’s statement' : x.st === 'due' ? 'Due' : 'No debit found in your statements'}"><small>${MONTHS[+x.k.slice(5) - 1]}${x.k.slice(5) === '01' || x === ms[0] ? " '" + x.k.slice(2, 4) : ''}</small><b>${x.st === 'ok' ? '✅' : x.st === 'ins' ? '🧾' : x.st === 'due' ? '⏳' : '❌'}</b><i>${x.hit.length ? fmtDateShort(x.hit[0].date).replace(/ \d{4}$/, '') : ''}</i></div>`).join('')}</div>
+        <div class="small muted">✅ debited (from your ${esc(acc)} statement) · 🧾 paid as per the insurer’s statement · ⏳ due · ❌ not found yet — import the ${esc(acc)} statement for that month.${miss.length ? ` <b class="dr">${miss.length} month${miss.length > 1 ? 's' : ''} not found: ${miss.map(x => ymLabel(x.k)).join(', ')}</b>` : ''} Counted as <b>Invested</b>.</div>`;
+      if (!miss.length && p.check && /Aug, Sep, Oct and Nov/.test(p.check)) { p.check = ''; touch(p); }
+    }
+    h = h.replace(`<!--pfx:${p.id}-->`, strip + files);
+  });
+} catch (e) { console.warn(e); } return h; }; }
+{ const _ph = pfHold; pfHold = function () { const h = _ph(); try { const profs = pfProfs(), L = profs.flatMap(k => holdDocs(k).map(d => ({ k, d })));
+  const card = `<div class="card mt"><h3>📎 Statements & tax files <small>${L.length}</small><span class="sp"></span>${profs.map(k => `<button class="btn sm pri" data-act="pfUp" data-prof="${k}">📎 Upload${profs.length > 1 ? ' (' + pfName(k) + ')' : ''}</button>`).join(' ')}</h3>
+    ${L.length ? [...new Set(L.map(x => x.d.fy))].sort((a, b) => b - a).map(y => `<div class="sec">${fyL(y)}</div>${L.filter(x => x.d.fy === y).map(x => fileRow(x.k, x.d)).join('')}`).join('') : '<div class="muted small">Holdings statement, <b>Tax P&L</b> (read automatically into the NRI tax pack), capital gains, CAS, contract notes, ledger, dividend report — by platform and FY.</div>'}</div>`;
+  return h + card; } catch (e) { return h; } }; }
+// paid count used by the overview/progress bar should come from the strip too
+{ const _pv = VIEWS.pf; VIEWS.pf = () => { try { live(P('me').policies || []).filter(p => p.kind === 'ulip' && p.match).forEach(p => { p.paidCount = ulipMonths(p).filter(x => x.st === 'ok' || x.st === 'ins').length; }); } catch (e) { } return _pv(); }; }
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(r=>{window.__swReg=r;r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){document.querySelectorAll('.toast.upd').forEach(x=>x.remove());const b=document.createElement('div');b.className='toast upd';b.innerHTML='✨ New version ready — <b>tap to update</b>';b.onclick=()=>{window.bwfApplyUpdate?window.bwfApplyUpdate():location.reload()};document.body.appendChild(b);}});});}).catch(()=>{});}</script>
 </body></html>
