@@ -742,6 +742,10 @@ details.ffold>*:not(summary){margin:8px 10px!important}
 .ustrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:6px 0 8px}
 .um{border-radius:10px;padding:6px 4px;text-align:center;background:var(--card2);border:1px solid var(--line)}.um small{display:block;font-size:10.5px;color:var(--tx3);font-weight:700}.um b{display:block;font-size:15px}.um i{display:block;font-size:9.5px;color:var(--tx3);font-style:normal;min-height:12px}
 .um.ok{background:color-mix(in srgb,#10b981 10%,var(--card));border-color:color-mix(in srgb,#10b981 35%,transparent)}.um.miss{background:color-mix(in srgb,#ef4444 9%,var(--card));border-color:color-mix(in srgb,#ef4444 35%,transparent)}
+.flstep{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}.flstep:first-of-type{border-top:0}.flstep .mid{flex:1;min-width:0}.flstep .t1{font-weight:650;font-size:13.5px}.flstep .t2{font-size:12px;color:var(--tx3)}
+.flck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line2);background:var(--card);color:#fff;font-weight:900;cursor:pointer;margin-top:1px}
+.flstep.done .flck{background:#10b981;border-color:#10b981}.flstep.done .t1{color:var(--tx3);text-decoration:line-through}
+.fldet{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.fldet>div{padding:9px 11px;border-radius:12px;background:var(--card2);min-width:0}.fldet small{display:block;font-size:11px;color:var(--tx3)}.fldet b{font-size:13px;overflow-wrap:anywhere}
 </style></head>
 <body><div id="app"></div>
 <noscript>Please enable JavaScript to use BlueWave Finance.</noscript>
@@ -1170,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.1';
+const APP_VER = '6.1.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7240,7 +7244,11 @@ VIEWS.flat = () => {
     <div class="flscroll">${sugg.length ? sugg.map(t => `<div class="row flsug"><div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(t.payee || t.desc)}</div><div class="t2">${fmtDate(t.date)} · ${esc(accName('me', t.account))}</div></div><b class="num">${rs(t.amount)}</b>
       ${showRm ? `<button class="btn sm" data-act="flRestore" data-id="${t.id}">↩ Restore</button>` : `<select class="inp" style="width:auto;max-width:150px" data-flsel="${t.id}">${lineOpts}</select><button class="btn sm" data-act="flLinkS" data-id="${t.id}">Link</button><button class="btn sm ghost" data-act="flNo" data-id="${t.id}" title="Not for the flat">✕</button>`}</div>`).join('') : `<div class="muted small" style="padding:10px">${showRm ? 'Nothing removed.' : fq ? 'No match for that search.' : 'All done — nothing left to check.'}</div>`}</div></div>` : '';
   const head = `<div class="flex" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><div><div class="b" style="font-size:16px">${esc(pr.name || 'HFC Aura 702')}</div><div class="muted small">${esc(pr.address || '')}${pr.seller ? ' · Seller: ' + esc(pr.seller) : ''}</div></div><span class="sp"></span><button class="btn sm" data-act="go" data-tab="stmts">📂 Documents</button></div>`;
-  return `${head}${warn}${tiles}${bar}<div class="grid g21">${'<div>' + groups + '</div>'}<div>${donutC}${loanCard}</div></div>${tdsCard}${sugCard}`;
+  const steps = pr.steps || [], doneN = steps.filter(x => x.status === 'done').length;
+  const stepsCard = steps.length ? `<div class="card mt"><h3>✅ Key dates & next steps <small>${doneN} of ${steps.length} done</small></h3>${steps.map((x, i) => `<div class="flstep ${x.status === 'done' ? 'done' : ''}"><button class="flck" data-act="flStep" data-i="${i}" title="Mark done / pending">${x.status === 'done' ? '✓' : ''}</button><div class="mid"><div class="t1">${esc(x.step)}${x.date ? ` <span class="pill ${x.status === 'done' ? 'grn' : daysBetween(td, x.date) <= 3 ? 'amb' : ''}" style="font-size:10px">${fmtDate(x.date)}</span>` : ''}</div><div class="t2">${esc(x.what)}</div>${x.doneOn ? `<div class="t2">Done ${fmtDate(x.doneOn)}</div>` : ''}</div></div>`).join('')}</div>` : '';
+  const det = pr.details || [];
+  const detCard = det.length ? `<div class="card mt"><h3>📋 Property details</h3><div class="fldet">${det.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('')}</div>${pr.summaryNote ? `<div class="small muted mt">${esc(pr.summaryNote)}</div>` : ''}</div>` : '';
+  return `${head}${warn}${tiles}${bar}${stepsCard}<div class="grid g21">${'<div>' + groups + '</div>'}<div>${donutC}${loanCard}</div></div>${tdsCard}${detCard}${sugCard}`;
 };
 TITLES.flat = 'HFC Aura 702';
 NAV.splice(NAV.findIndex(n => n[0] === 'parents') + 1, 0, ['flat', 'HFC Aura 702', '🏠']);
@@ -7292,6 +7300,7 @@ function flCalcModal() {
     onMount: m => { const u = () => { const a = +$('#tc_a', m).value || 0, c = tdsCalc(a, +$('#tc_r', m).value || 0); $('#tc_o', m).textContent = `Basic ${rs(c.basic)}\nSurcharge 15%  ${rs(c.sur)}\nCess 4%  ${rs(c.cess)}\nTotal TDS  ${rs(c.total)}\nPay seller  ${rs(a - c.total)}`; }; $('#tc_a', m).oninput = u; $('#tc_r', m).oninput = u; u(); } });
 }
 Object.assign(ACT, {
+  flStep: el => { const pr = flProj(), x = pr && (pr.steps || [])[+el.dataset.i]; if (!x) return; x.status = x.status === 'done' ? 'pending' : 'done'; x.doneOn = x.status === 'done' ? today() : ''; touch(pr); save(); VIEW.keepScroll = true; rerender(); },
   flNo: el => { const t = P('me').txns.find(x => x.id === el.dataset.id); if (t) { t.flatNo = true; touch(t); save(); VIEW.keepScroll = true; rerender(); toast('Removed — “Show removed” brings it back'); } },
   flRestore: el => { const t = P('me').txns.find(x => x.id === el.dataset.id); if (t) { delete t.flatNo; touch(t); save(); VIEW.keepScroll = true; rerender(); } },
   flShowRm: () => { VIEW.sub.flRm = !VIEW.sub.flRm; VIEW.keepScroll = true; rerender(); },
@@ -7312,7 +7321,7 @@ function flLinkTx(tid, lineId) { const t = P('me').txns.find(x => x.id === tid);
   note.closest('.fld').insertAdjacentHTML('afterend', `<div class="fld" style="margin-bottom:12px"><label>🏠 For HFC Aura 702</label><select class="inp" id="t_flat"><option value="">— not for the flat —</option>${FL_GROUPS.map(([g, lab]) => { const ls = flLines().filter(l => (l.group || 'other') === g); return ls.length ? `<optgroup label="${lab}">${ls.map(l => `<option value="${l.id}" ${t.flatLine === l.id ? 'selected' : ''}>${esc(l.name)} (${rs(l.amount)})</option>`).join('')}</optgroup>` : ''; }).join('')}</select></div>`);
   const sv = $('#t_save', m), old = sv.onclick; sv.onclick = () => { const v = $('#t_flat', m).value; old(); if ((t.flatLine || '') !== v) flLinkTx(t.id, v); }; }; }
 // Home: sanction expiry
-{ const _ht = homeTodo; homeTodo = function () { const out = _ht(); try { const pr = flProj(), ln = pr && pr.loan; if (ln && ln.validTill && !ln.disbursed) { const left = daysBetween(today(), ln.validTill); if (left <= 30) out.unshift(['🏠', `Home-loan sanction ${left < 0 ? 'expired' : 'expires in ' + left + ' day' + (left === 1 ? '' : 's')}`, `${esc(ln.bank || 'Bank')} · ${fmtDate(ln.validTill)} — get it disbursed or ask for an extension`, `data-act="go" data-tab="flat"`, left <= 10 ? 'red' : 'amb', 'Open']); } } catch (e) { } return out; }; }
+{ const _ht = homeTodo; homeTodo = function () { const out = _ht(); try { const pr = flProj(), ln = pr && pr.loan; if (ln && ln.validTill && !ln.disbursed) { const left = daysBetween(today(), ln.validTill); const st = (pr.steps || []).find(x => x.status !== 'done' && x.date && daysBetween(today(), x.date) <= 7); if (st) out.unshift(['🏠', esc(st.step) + ' — ' + fmtDate(st.date), esc(st.what).slice(0, 90), `data-act="go" data-tab="flat"`, 'amb', 'Open']); if (left <= 30) out.unshift(['🏠', `Home-loan sanction ${left < 0 ? 'expired' : 'expires in ' + left + ' day' + (left === 1 ? '' : 's')}`, `${esc(ln.bank || 'Bank')} · ${fmtDate(ln.validTill)} — get it disbursed or ask for an extension`, `data-act="go" data-tab="flat"`, left <= 10 ? 'red' : 'amb', 'Open']); } } catch (e) { } return out; }; }
 
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.act === 'flQ') { VIEW.sub.flQ = el.value; clearTimeout(window.__flq); window.__flq = setTimeout(() => { const p = el.selectionStart; VIEW.keepScroll = true; rerender(); const n = $('[data-act=flQ]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (x) { } } }, 250); } });
 
