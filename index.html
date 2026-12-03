@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.1.2';
+const APP_VER = '6.2.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7212,7 +7212,7 @@ VIEWS.flat = () => {
     return `<div class="card mt"><h3>${lab} <small>${rs(paid)} of ${rs(tot)}</small> ${chk}<span class="sp"></span><button class="btn sm ghost" data-act="flLineNew" data-g="${g}">＋ Add</button></h3>
       <div class="bar" style="height:6px;margin:-2px 0 10px"><i style="width:${pct(paid, tot)}%;background:#10b981;display:block;height:100%;border-radius:inherit"></i></div>
       ${ls.map(l => { const st = flStatus(l), lk = flLinked(l.id); return `<div class="row flrow" data-act="flLine" data-id="${l.id}"><span class="itile" style="--ic:${st === 'paid' ? '#10b981' : st === 'part' ? '#f59e0b' : '#64748b'}">${st === 'paid' ? '✓' : st === 'part' ? '◐' : '⏳'}</span>
-        <div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(l.name)}${l.rate ? ' <span class="muted small">' + esc(l.rate) + '</span>' : ''}</div><div class="t2">${l.by === 'Bank' ? '🏦 Bank' : '💪 Self'}${l.date ? ' · ' + fmtDate(l.date) : ''}${lk.length ? ' · 🔗 ' + lk.length + ' bank entr' + (lk.length > 1 ? 'ies' : 'y') : ''}${l.note ? ' · ' + esc(l.note) : ''}</div></div>
+        <div class="mid" style="flex:1;min-width:0"><div class="t1">${esc(l.name)}${l.rate ? ' <span class="muted small">' + esc(l.rate) + '</span>' : ''}</div><div class="t2">${l.by === 'Bank' ? '🏦 Bank' : l.by === 'ABB' ? '👩 ' + esc(wifeName()) : '💪 Self'}${l.date ? ' · ' + fmtDate(l.date) : ''}${l.payee ? ' · ' + esc(l.payee) : ''}${l.ref ? ' · ' + esc(l.ref) : ''}${lk.length ? ' · 🔗 ' + lk.length + ' bank entr' + (lk.length > 1 ? 'ies' : 'y') : ''}${l.note ? ' · ' + esc(l.note) : ''}</div></div>
         <div class="r" style="text-align:right"><div class="num b">${rs(l.amount)}</div><div class="t2 ${st === 'paid' ? 'cr' : st === 'part' ? '' : 'dr'}">${st === 'paid' ? 'paid' : st === 'part' ? 'paid ' + rs(flPaid(l)) : 'pending'}</div></div></div>`; }).join('')}</div>`;
   }).join('');
   // chart: where the money goes
@@ -7250,7 +7250,7 @@ VIEWS.flat = () => {
   const stepsCard = steps.length ? `<div class="card mt"><h3>✅ Key dates & next steps <small>${doneN} of ${steps.length} done</small></h3>${steps.map((x, i) => `<div class="flstep ${x.status === 'done' ? 'done' : ''}"><button class="flck" data-act="flStep" data-i="${i}" title="Mark done / pending">${x.status === 'done' ? '✓' : ''}</button><div class="mid"><div class="t1">${esc(x.step)}${x.date ? ` <span class="pill ${x.status === 'done' ? 'grn' : daysBetween(td, x.date) <= 3 ? 'amb' : ''}" style="font-size:10px">${fmtDate(x.date)}</span>` : ''}</div><div class="t2">${esc(x.what)}</div>${x.doneOn ? `<div class="t2">Done ${fmtDate(x.doneOn)}</div>` : ''}</div></div>`).join('')}</div>` : '';
   const det = pr.details || [];
   const detCard = det.length ? `<div class="card mt"><h3>📋 Property details</h3><div class="fldet">${det.map(([a, b]) => `<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('')}</div>${pr.summaryNote ? `<div class="small muted mt">${esc(pr.summaryNote)}</div>` : ''}</div>` : '';
-  return `${head}${warn}${tiles}${bar}${stepsCard}<div class="grid g21">${'<div>' + groups + '</div>'}<div>${donutC}${loanCard}</div></div>${tdsCard}${detCard}${sugCard}`;
+  return `${head}${warn}${tiles}${bar}${stepsCard}<div class="grid g21">${'<div>' + groups + '</div>'}<div>${donutC}${loanCard}</div></div>${flPlanCard(pr)}${tdsCard}${detCard}${sugCard}`;
 };
 TITLES.flat = 'HFC Aura 702';
 NAV.splice(NAV.findIndex(n => n[0] === 'parents') + 1, 0, ['flat', 'HFC Aura 702', '🏠']);
@@ -7260,8 +7260,9 @@ function flLineModal(id, group) {
   const l = id ? FL().find(x => x.id === id) : null, d = l || { group: group || 'other', name: '', amount: '', paid: 0, by: 'Self', date: '', note: '', rate: '' };
   const lk = l ? flLinked(l.id) : [];
   modal(l ? esc(l.name) : 'Add a flat expense', `<div class="frow"><div class="fld"><label>Item</label><input class="inp" id="fl_n" value="${esc(d.name)}"></div><div class="fld"><label>Group</label><select class="inp" id="fl_g">${FL_GROUPS.map(([g, lab]) => `<option value="${g}" ${d.group === g ? 'selected' : ''}>${lab}</option>`).join('')}</select></div></div>
-    <div class="frow"><div class="fld"><label>Total amount (₹)</label><input class="inp" id="fl_a" type="number" value="${esc(d.amount)}" inputmode="decimal"></div><div class="fld"><label>Paid so far (₹)</label><input class="inp" id="fl_p" type="number" value="${esc(d.paid || 0)}" inputmode="decimal"></div><div class="fld"><label>Paid by</label><select class="inp" id="fl_b">${['Self', 'Bank'].map(x => `<option ${d.by === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    <div class="frow"><div class="fld"><label>Total amount (₹)</label><input class="inp" id="fl_a" type="number" value="${esc(d.amount)}" inputmode="decimal"></div><div class="fld"><label>Paid so far (₹)</label><input class="inp" id="fl_p" type="number" value="${esc(d.paid || 0)}" inputmode="decimal"></div><div class="fld"><label>Paid by</label><select class="inp" id="fl_b">${[['Self', 'Self'], ['ABB', wifeName()], ['Bank', 'Bank (loan)']].map(([x, t]) => `<option value="${x}" ${d.by === x ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
     <div class="frow"><div class="fld"><label>Date paid</label><input class="inp" id="fl_d" type="date" value="${esc(d.date || '')}"></div><div class="fld"><label>Rate / note</label><input class="inp" id="fl_r" value="${esc(d.rate || '')}" placeholder="e.g. 6%"></div></div>
+    <div class="frow"><div class="fld"><label>Paid to</label><input class="inp" id="fl_py" value="${esc(d.payee || '')}" placeholder="e.g. seller, SBI, broker"></div><div class="fld"><label>Reference / UTR / challan</label><input class="inp" id="fl_rf" value="${esc(d.ref || '')}"></div></div>
     <div class="fld"><label>Remarks</label><textarea class="inp" id="fl_no" rows="2">${esc(d.note || '')}</textarea></div>
     <div class="flex mt" style="gap:8px"><button class="btn sm" id="fl_full">✓ Mark fully paid</button><button class="btn sm ghost" id="fl_zero">Mark pending</button></div>
     ${lk.length ? `<div class="sec">Linked bank entries</div>${lk.map(t => `<div class="row"><div class="mid" style="flex:1"><div class="t1">${esc(t.payee || t.desc)}</div><div class="t2">${fmtDate(t.date)} · ${esc(accName('me', t.account))}</div></div><b class="num">${rs(t.amount)}</b><button class="btn sm ghost" data-unl="${t.id}">Unlink</button></div>`).join('')}` : ''}
@@ -7271,7 +7272,7 @@ function flLineModal(id, group) {
       $('#fl_full', m).onclick = () => { $('#fl_p', m).value = $('#fl_a', m).value; if (!$('#fl_d', m).value) $('#fl_d', m).value = today(); };
       $('#fl_zero', m).onclick = () => { $('#fl_p', m).value = 0; };
       $$('[data-unl]', m).forEach(b => b.onclick = () => { const t = P('me').txns.find(x => x.id === b.dataset.unl); if (t) { delete t.flatLine; touch(t); save(); closeModal(); flLineModal(id); rerender(); } });
-      $('#fl_s', m).onclick = () => { const v = { name: $('#fl_n', m).value.trim(), group: $('#fl_g', m).value, amount: +$('#fl_a', m).value || 0, paid: +$('#fl_p', m).value || 0, by: $('#fl_b', m).value, date: $('#fl_d', m).value, rate: $('#fl_r', m).value.trim(), note: $('#fl_no', m).value.trim() };
+      $('#fl_s', m).onclick = () => { const v = { name: $('#fl_n', m).value.trim(), group: $('#fl_g', m).value, amount: +$('#fl_a', m).value || 0, paid: +$('#fl_p', m).value || 0, by: $('#fl_b', m).value, date: $('#fl_d', m).value, rate: $('#fl_r', m).value.trim(), note: $('#fl_no', m).value.trim(), payee: $('#fl_py', m).value.trim(), ref: $('#fl_rf', m).value.trim() };
         if (!v.name) { toast('Name it'); return; } const me = P('me'); me.flat = me.flat || [];
         if (l) { Object.assign(l, v); touch(l); } else me.flat.push(touch(Object.assign({ id: 'fl_' + uid(), type: 'line', order: Date.now() }, v)));
         save(); closeModal(); rerender(); toast('Saved'); };
@@ -7530,6 +7531,7 @@ function dataPasteApply(txt) {
   const m = String(txt || '').trim().match(/^BWF-DATA:1:([A-Za-z0-9+/=\s]+)$/); if (!m) throw new Error('That isn’t a BlueWave data code — copy the whole code starting with BWF-DATA:1:');
   const bin = atob(m[1].replace(/\s+/g, '')), bytes = Uint8Array.from(bin, c => c.charCodeAt(0)), d = JSON.parse(new TextDecoder().decode(bytes));
   const me = P('me'); let n = 0;
+  if (d.flatReplace && Array.isArray(d.flat)) flatReplacePrep(d.flat);
   ['flat', 'policies', 'algos', 'folders', 'bills', 'holdings'].forEach(c => (d[c] || []).forEach(r => {
     me[c] = me[c] || []; const ex = me[c].find(x => x.id === r.id);
     if (ex) { if (c === 'bills') { ['name', 'amount', 'cycle', 'cat', 'kind', 'ftype', 'provider', 'match', 'autopay', 'refNo', 'cover', 'notes', 'folders', 'policyId'].forEach(k => { if (r[k] !== undefined) ex[k] = r[k]; }); } else Object.assign(ex, r); touch(ex); }
@@ -7833,6 +7835,74 @@ function ulipMonths(p) {
   return h + card; } catch (e) { return h; } }; }
 // paid count used by the overview/progress bar should come from the strip too
 { const _pv = VIEWS.pf; VIEWS.pf = () => { try { live(P('me').policies || []).filter(p => p.kind === 'ulip' && p.match).forEach(p => { p.paidCount = ulipMonths(p).filter(x => x.st === 'ok' || x.st === 'ins').length; }); } catch (e) { } return _pv(); }; }
+
+/* ============ v6.2 — 🏠 HFC Aura 702: EMI schedule, prepayment planner, year-wise interest, refreshable data code ============ */
+// Data code with flatReplace: new lines take over matching old lines (same group + amount, else same amount, else same name),
+// bank entries linked to the old line move to the new one, and old TDS rows / project are replaced. Your own extra lines stay.
+function flatReplacePrep(newRecs) {
+  const me = P('me'); me.flat = me.flat || [];
+  const newIds = new Set(newRecs.map(r => r.id)), nm = x => compact(String(x || '')).toLowerCase();
+  const oldLines = live(me.flat).filter(r => r.type === 'line' && !newIds.has(r.id)), used = new Set();
+  newRecs.filter(r => r.type === 'line').forEach(n => {
+    const free = oldLines.filter(o => !used.has(o.id));
+    const o = free.find(o => (o.group || 'other') === (n.group || 'other') && Math.abs((+o.amount || 0) - (+n.amount || 0)) < 1)
+      || free.find(o => Math.abs((+o.amount || 0) - (+n.amount || 0)) < 1) || free.find(o => nm(o.name) && nm(o.name) === nm(n.name));
+    if (!o) return; used.add(o.id);
+    live(me.txns).forEach(t => { if (t.flatLine === o.id) { t.flatLine = n.id; touch(t); } });
+    o.deleted = true; touch(o);
+  });
+  live(me.flat).filter(r => r.type === 'tds' && !newIds.has(r.id)).forEach(r => { r.deleted = true; touch(r); });
+  const np = newRecs.find(r => r.type === 'project');
+  if (np) live(me.flat).filter(r => r.type === 'project' && r.id !== np.id).forEach(r => { if (r.tdsSettled && np.tdsSettled === undefined) np.tdsSettled = r.tdsSettled; const op = (r.loan || {}).prepay; if (op && np.loan && !np.loan.prepay) np.loan.prepay = op; r.deleted = true; touch(r); });
+}
+// month-by-month schedule; interest = balance × rate ÷ 12 (as the bank's schedule)
+function flSchedule(ln, pp) {
+  const P0 = +ln.amount || 0, r = (+ln.rate || 0) / 1200, emi = +ln.emi || 0, n = +ln.months || 0, st = ln.emiStart;
+  pp = pp || {}; const pm = +pp.monthly || 0, py = +pp.yearly || 0, mon = +pp.month || 12, one = pp.once || {};
+  const rows = []; if (!P0 || !emi || !n || !st) return rows;
+  let bal = P0, k = 0;
+  while (bal > 0.5 && k < n + 600) {
+    const [y, m] = st.split('-').map(Number), d = new Date(y, m - 1 + k, +st.slice(8, 10) || 1), date = toISO(d);
+    const int = Math.round(bal * r), pay = Math.min(emi, bal + int), prin = pay - int;
+    if (prin <= 0 && !pm && !py) break;
+    let pre = pm + (d.getMonth() + 1 === mon ? py : 0) + (+one[date.slice(0, 7)] || 0); pre = Math.max(0, Math.min(pre, bal - prin));
+    const close = Math.max(0, bal - prin - pre);
+    rows.push({ k: k + 1, date, open: bal, int, pay, prin, pre, close }); bal = close; k++;
+  }
+  return rows;
+}
+const flPmt = (P0, rAnnual, n) => { const r = rAnnual / 1200; return r ? Math.round(P0 * r / (1 - Math.pow(1 + r, -n))) : Math.round(P0 / n); };
+function flPlanCard(pr) {
+  const ln = (pr && pr.loan) || {}; if (!ln.amount || !ln.emi || !ln.months || !ln.emiStart) return '';
+  const pp = ln.prepay || {}, base = flSchedule(ln, {}), plan = flSchedule(ln, pp);
+  if (!base.length) return '';
+  const sum = (a, f) => a.reduce((s, x) => s + x[f], 0);
+  const bInt = sum(base, 'int'), pInt = sum(plan, 'int'), pPre = sum(plan, 'pre'), last = plan[plan.length - 1], bLast = base[base.length - 1];
+  const yrs = (plan.length / 12).toFixed(1), saved = bInt - pInt, td = today();
+  const paidRows = plan.filter(x => x.date <= td), outNow = paidRows.length ? paidRows[paidRows.length - 1].close : ln.amount;
+  const tiles = `<div class="grid g4">${kpi('📆 EMI', rs(ln.emi), (ln.months) + ' months from ' + fmtDate(ln.emiStart), 'vio')}${kpi('🏁 Loan closes', fmtDate(last.date), plan.length + ' EMIs · ~' + yrs + ' yrs' + (plan.length < base.length ? ' (instead of ' + (base.length / 12).toFixed(0) + ')' : ''), 'grn')}${kpi('💸 Total interest', rs(pInt), saved > 0 ? 'you save ' + rs(saved) : 'no prepayment planned', saved > 0 ? 'gold' : 'amb')}${kpi('📉 Outstanding today', rs(outNow), paidRows.length ? paidRows.length + ' EMIs paid (as per plan)' : 'EMIs not started yet', 'blu')}</div>`;
+  const inp = (k, v, ph) => `<input class="inp num" type="number" inputmode="numeric" data-flp="${k}" value="${v || ''}" placeholder="${ph}" style="max-width:150px">`;
+  const form = `<div class="frow mt" style="align-items:flex-end"><div class="fld"><label>Extra every month (₹)</label>${inp('monthly', pp.monthly, '0')}</div><div class="fld"><label>Lump sum once a year (₹)</label>${inp('yearly', pp.yearly, '0')}</div><div class="fld"><label>Paid in month</label><select class="inp" data-flp="month" style="max-width:120px">${MONTHS.map((m, i) => `<option value="${i + 1}" ${(+pp.month || 12) === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></div><div class="fld"><label>&nbsp;</label><button class="btn sm ghost" data-act="flPlanClear">Clear plan</button></div></div>
+    <div class="small muted">Ask SBI to <b>reduce the tenure</b> (not the EMI) each time you prepay. No prepayment charge on this floating-rate loan. Total prepaid in this plan: <b>${rs(pPre)}</b>.</div>`;
+  const targets = [10, 15, 20, 25, 30].map(y => { const e = flPmt(ln.amount, ln.rate, y * 12), x = Math.max(0, e - ln.emi), r = ln.rate / 1200, lump = Math.round(x * (Math.pow(1 + r, 12) - 1) / r), ti = e * y * 12 - ln.amount; return `<tr><td><b>${y} years</b></td><td class="ra num">${rs(e)}</td><td class="ra num">${x ? rs(x) : '—'}</td><td class="ra num">${lump ? rs(lump) : '—'}</td><td class="ra num hide-sm">${rs(ti)}</td><td class="ra num">${rs(Math.max(0, bInt - ti))}</td><td><button class="btn sm ghost" data-act="flPlanUse" data-m="${x}">Use</button></td></tr>`; }).join('');
+  const tgt = `<div class="sec mt">🎯 To close the loan early</div><div class="tblw"><table class="t"><thead><tr><th>Close in</th><th class="ra">Monthly payment</th><th class="ra">Extra / month</th><th class="ra">or once a year</th><th class="ra hide-sm">Total interest</th><th class="ra">Interest saved</th><th></th></tr></thead><tbody>${targets}</tbody></table></div><div class="small muted">Assumes today’s rate (${ln.rate}%) stays the same. Paying earlier in the loan saves the most.</div>`;
+  const sens = [-0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map(d => { const rt = +(ln.rate + d).toFixed(2), e = flPmt(ln.amount, rt, ln.months); return `<div class="row"><div class="mid" style="flex:1"><div class="t1">${rt}%${d === 0 ? ' <span class="pill" style="font-size:10px">today</span>' : ''}</div></div><b class="num">${rs(e)}</b><span class="t2 ${e > ln.emi ? 'dr' : e < ln.emi ? 'cr' : ''}" style="min-width:80px;text-align:right">${e === ln.emi ? '' : (e > ln.emi ? '+' : '−') + rs(Math.abs(e - ln.emi))}</span></div>`; }).join('');
+  const sensC = `<div class="card mt"><h3>📈 If the floating rate changes <small>EMI for the full tenure</small></h3><div class="list">${sens}</div><div class="small muted mt">SBI resets the rate with the repo rate (15th of the month). On a rise it may extend the tenure or raise the EMI — you can choose.</div></div>`;
+  const fy = {}; plan.forEach(x => { const y = fyNum(x.date); const o = fy[y] = fy[y] || { int: 0, prin: 0, pre: 0, close: 0 }; o.int += x.int; o.prin += x.prin; o.pre += x.pre; o.close = x.close; });
+  const fyRows = Object.keys(fy).map(Number).sort((a, b) => a - b).map(y => `<tr><td>${fyL(y)}</td><td class="ra num">${rs(fy[y].int)}</td><td class="ra num">${rs(fy[y].prin)}</td><td class="ra num hide-sm">${fy[y].pre ? rs(fy[y].pre) : '—'}</td><td class="ra num">${rs(fy[y].close)}</td></tr>`).join('');
+  const fyC = `<div class="card mt"><h3>🧾 Year-wise interest & principal <small>financial year Apr–Mar · for your ITR</small></h3><div class="tblw flscroll" style="max-height:340px"><table class="t"><thead><tr><th>Year</th><th class="ra">Interest</th><th class="ra">Principal (EMI)</th><th class="ra hide-sm">Prepaid</th><th class="ra">Balance at year end</th></tr></thead><tbody>${fyRows}</tbody></table></div><div class="small muted mt">Check against SBI’s interest certificate (issued by 30 April each year).</div></div>`;
+  const ins = (pr.loanIns || []);
+  const insC = ins.length ? `<div class="card mt"><h3>🛡️ Loan insurance quotes <small>optional — not taken</small></h3><div class="tblw"><table class="t"><thead><tr><th>Cover</th><th class="ra">One-time</th><th class="ra">Monthly</th><th class="ra">Total if monthly</th><th class="ra">Extra cost</th></tr></thead><tbody>${ins.map(q => `<tr><td style="white-space:nowrap"><b>${esc(q.label)}</b></td><td class="ra num">${rs(q.one)}</td><td class="ra num">${rs(q.emi)} × ${q.months}</td><td class="ra num">${rs(q.emi * q.months)}</td><td class="ra num dr">${rs(q.emi * q.months - q.one)}</td></tr>`).join('')}</tbody></table></div>${pr.loanInsNote ? `<div class="small muted mt">${esc(pr.loanInsNote)}</div>` : ''}</div>` : '';
+  const showAll = !!VIEW.sub.flSch, rowsShown = showAll ? plan : plan.slice(0, 12);
+  const sch = `<div class="card mt"><h3>📋 EMI schedule <small>${plan.length} EMIs · ${showAll ? 'all' : 'first 12'}</small><span class="sp"></span><button class="btn sm ghost" data-act="flSchAll">${showAll ? 'Show first 12' : 'Show all'}</button></h3><div class="tblw flscroll" style="max-height:${showAll ? 460 : 9999}px"><table class="t"><thead><tr><th>#</th><th>Date</th><th class="ra">Interest</th><th class="ra">Principal</th><th class="ra hide-sm">Prepaid</th><th class="ra">Balance</th></tr></thead><tbody>${rowsShown.map(x => `<tr${x.date <= td ? ' style="opacity:.6"' : ''}><td>${x.k}</td><td style="white-space:nowrap">${fmtDateShort(x.date)}</td><td class="ra num">${rs(x.int)}</td><td class="ra num">${rs(x.prin)}</td><td class="ra num hide-sm">${x.pre ? rs(x.pre) : '—'}</td><td class="ra num b">${rs(x.close)}</td></tr>`).join('')}</tbody></table></div><div class="small muted mt">Without prepayment: last EMI ${fmtDate(bLast.date)}, total interest ${rs(bInt)}.</div></div>`;
+  return `<div class="card mt"><h3>🏦 Home loan planner <small>${esc(ln.bank || '')} · ${rs(ln.amount)} at ${ln.rate}%</small></h3>${tiles}${form}${tgt}</div><div class="grid g2">${fyC}<div>${sensC}${insC}</div></div>${sch}`;
+}
+Object.assign(ACT, {
+  flSchAll: () => { VIEW.sub.flSch = !VIEW.sub.flSch; VIEW.keepScroll = true; rerender(); },
+  flPlanClear: () => { const pr = flProj(); if (!pr || !pr.loan) return; pr.loan.prepay = { monthly: 0, yearly: 0, month: (pr.loan.prepay || {}).month || 12 }; touch(pr); save(); VIEW.keepScroll = true; rerender(); },
+  flPlanUse: el => { const pr = flProj(); if (!pr || !pr.loan) return; pr.loan.prepay = Object.assign({}, pr.loan.prepay || {}, { monthly: +el.dataset.m || 0, yearly: 0 }); touch(pr); save(); VIEW.keepScroll = true; rerender(); toast('Plan updated'); },
+});
+document.addEventListener('change', e => { const el = e.target; if (!el.dataset || !el.dataset.flp) return; const pr = flProj(); if (!pr || !pr.loan) return; pr.loan.prepay = pr.loan.prepay || {}; pr.loan.prepay[el.dataset.flp] = Math.max(0, +el.value || 0); touch(pr); save(); VIEW.keepScroll = true; rerender(); });
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(r=>{window.__swReg=r;r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){document.querySelectorAll('.toast.upd').forEach(x=>x.remove());const b=document.createElement('div');b.className='toast upd';b.innerHTML='✨ New version ready — <b>tap to update</b>';b.onclick=()=>{window.bwfApplyUpdate?window.bwfApplyUpdate():location.reload()};document.body.appendChild(b);}});});}).catch(()=>{});}</script>
 </body></html>
