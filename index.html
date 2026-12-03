@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.2.0';
+const APP_VER = '6.2.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7181,7 +7181,7 @@ const FL = () => live(P('me').flat || []);
 const flProj = () => FL().find(r => r.type === 'project');
 const flLines = () => FL().filter(r => r.type === 'line').sort((a, b) => (a.order || 0) - (b.order || 0));
 const flTds = () => FL().filter(r => r.type === 'tds').sort((a, b) => (a.order || 0) - (b.order || 0));
-const FL_GROUPS = [['agree', '📜 Agreement value'], ['govt', '🏛️ Stamp duty & registration'], ['broker', '🤝 Brokerage'], ['ekansh', '🏢 Broker office (Ekansh)'], ['ca', '🧮 CA (Arvind)'], ['loanchg', '🏦 SBI home-loan charges'], ['other', '📦 Other (interiors, society, shifting…)']];
+const FL_GROUPS = [['agree', '📜 Agreement value'], ['govt', '🏛️ Stamp duty'], ['regfee', '🧾 Registration fee'], ['broker', '🤝 Brokerage'], ['ekansh', '🏢 Broker office (Ekansh)'], ['society', '🏘️ Society (AURA CHS)'], ['ca', '🧮 CA (Arvind)'], ['valuation', '📐 SBI valuation reports'], ['legal', '⚖️ SBI legal / title reports'], ['sbiproc', '🏦 SBI processing fee + CERSAI'], ['mortgage', '🔏 Mortgage registration'], ['propins', '🛡️ Property insurance'], ['loanchg', '🏦 Other SBI home-loan charges'], ['other', '📦 Other (interiors, shifting…)']];
 const flLinked = id => live(P('me').txns).filter(t => t.flatLine === id && t.dir === 'dr');
 function flPaid(l) { const lk = flLinked(l.id).reduce((s, t) => s + t.amount, 0); return Math.max(+l.paid || 0, lk); }
 function flStatus(l) { const p = flPaid(l); return p >= l.amount - 1 ? 'paid' : p > 0 ? 'part' : 'pending'; }
