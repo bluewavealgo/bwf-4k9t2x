@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.2.2';
+const APP_VER = '6.2.3';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8012,6 +8012,7 @@ ACT.devRename = () => {
 const _sv = VIEWS.syncup;
 VIEWS.syncup = (...a) => {
   let h = _sv(...a); const sy = S.settings.sync;
+  h = h.replace(/<small>on this [^<]*<\/small>/, '<small>on ' + esc(S.settings.devName || deviceName()) + '</small>');
   h = h.replace(/<div><small>Drive copy<\/small><b>[^<]*<\/b><\/div>/, `<div><small>Google Drive copy</small><b>${sy.encPw ? '🔒 Encrypted' : '<span class="dr">🔓 Not encrypted</span>'}</b>${sy.encPw ? '' : '<small>add a password in box 3</small>'}</div>`);
   const t = SAVE_ST.at ? new Date(SAVE_ST.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
   const line = `<div class="vrow" id="safeln"><div><small>You are on</small><b>💻 ${esc(S.settings.devName || deviceName())}</b></div><div><small>Last saved here</small><b>${SAVE_ST.ok === false ? '<span class="dr">⚠️ failed</span>' : SAVE_ST.at ? '✅ ' + t : '—'}</b></div><div><small>This device</small><b>🔒 PIN-locked</b><small>${STORE_PERSIST === true ? 'storage kept permanently' : STORE_PERSIST === false ? 'browser may clear storage' : ''}</small></div></div>`;
