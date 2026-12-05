@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.2.3';
+const APP_VER = '6.3.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8017,6 +8017,54 @@ VIEWS.syncup = (...a) => {
   const t = SAVE_ST.at ? new Date(SAVE_ST.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
   const line = `<div class="vrow" id="safeln"><div><small>You are on</small><b>💻 ${esc(S.settings.devName || deviceName())}</b></div><div><small>Last saved here</small><b>${SAVE_ST.ok === false ? '<span class="dr">⚠️ failed</span>' : SAVE_ST.at ? '✅ ' + t : '—'}</b></div><div><small>This device</small><b>🔒 PIN-locked</b><small>${STORE_PERSIST === true ? 'storage kept permanently' : STORE_PERSIST === false ? 'browser may clear storage' : ''}</small></div></div>`;
   return h.replace(/(<div><small>Google Drive copy<\/small>[\s\S]*?<\/div><\/div>)/, '$1' + line);
+};
+
+// v6.3 — live sync box: steps, progress bar, countdown learned from past syncs, slow-connection note
+function syncBox() {
+  let b = $('#syncbox'); if (b) return b;
+  b = document.createElement('div'); b.id = 'syncbox';
+  b.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9998;width:min(380px,92vw);' + (document.documentElement.dataset.theme === 'light' ? 'background:#fff;color:#111827;border:1px solid #e5e7eb' : 'background:#141a33;color:#eef2ff;border:1px solid #2b3560') + ';border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-size:14px';
+  b.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b id="sb_t">⟳ Syncing…</b><span style="flex:1"></span><b id="sb_l" style="font-variant-numeric:tabular-nums"></b></div><div id="sb_s" class="small muted" style="margin:4px 0 8px"></div><div style="height:8px;border-radius:6px;background:var(--line,#e5e7eb);overflow:hidden"><div id="sb_b" style="height:100%;width:2%;background:linear-gradient(90deg,#6366f1,#10b981);transition:width .3s"></div></div><div id="sb_n" class="small" style="margin-top:6px"></div>';
+  document.body.appendChild(b); return b;
+}
+function syncWho(p) { return p === 'me' ? 'your data' : p === 'wife' ? ((S.settings.wifeName || 'ABB') + '’s data') : ((S.settings.parentsName || 'Mom & Dad') + '’s data'); }
+ACT.sync = () => {
+  if (!S.settings.sync.url || !S.settings.sync.key) { modal('Set up sync first', `<p style="margin-top:0;color:var(--tx2)">Sync copies your data to <b>your own Google Drive</b> (through a small free Apps Script you control), so your phone, iPad and PC stay the same. It only runs when you press Sync.</p>`, `<button class="btn" data-act="closeModal">Later</button><button class="btn pri" data-act="go" data-tab="settings">Open Settings</button>`); return; }
+  if (window.SYNCING) return;   // already syncing
+  const n = unsyncedCount();
+  confirmBox('Sync now?', `This will upload <b>${n}</b> change${n === 1 ? '' : 's'} from this device to your Google Drive and download any changes made on your other devices.${navigator.onLine === false ? '<br><br><span class="dr">You seem to be offline.</span>' : ''}`, '⟳ Sync now', async () => {
+    const hist = (S.settings.syncDur || []).filter(x => x > 0), avg = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : 0;
+    window.SYNCING = true; const ob = $('#syncbox'); if (ob) ob.remove();
+    const total = PROFS.length * 2, b = syncBox(), t0 = Date.now(); let done = 0, label = 'Starting…', slow = false;
+    const tick = () => {
+      const el = (Date.now() - t0) / 1000, p = Math.min(.97, Math.max(done / total, Math.min((done + 1) / total - .02, avg ? el / (avg / 1000) * .9 : (done + .5) / total), .02));
+      $('#sb_b', b).style.width = (p * 100).toFixed(0) + '%';
+      $('#sb_s', b).textContent = label;
+      let left = '';
+      if (avg) { const est = Math.max(avg / 1000, done ? el / (done / total) : 0), r = Math.ceil(est - el); left = r > 0 ? 'about ' + r + ' s left' : 'almost done…'; if (el > avg / 1000 * 1.8 + 5) slow = true; }
+      else left = '⏱ ' + Math.floor(el) + ' s';
+      $('#sb_l', b).textContent = left;
+      $('#sb_n', b).innerHTML = slow ? '<span class="dr">🐢 Slow connection — still working, don’t close the app.</span>' : (avg ? '' : '<span class="muted">First timed sync — the countdown learns from this one.</span>');
+    };
+    const iv = setInterval(tick, 250); tick();
+    const onStep = msg => {
+      const m = /^(Downloading|Uploading) (me|wife|parents)…$/.exec(msg || '');
+      if (m) { done = PROFS.indexOf(m[2]) * 2 + (m[1] === 'Uploading' ? 1 : 0); label = (m[1] === 'Downloading' ? '⬇️ Downloading ' : '⬆️ Uploading ') + syncWho(m[2]) + ` (${PROFS.indexOf(m[2]) + 1}/${PROFS.length})`; }
+      else label = '📎 ' + msg;
+      tick();
+    };
+    try {
+      await runSync(onStep);
+      const secs = (Date.now() - t0) / 1000;
+      S.settings.syncDur = [...hist, Math.round(secs * 1000)].slice(-5); save();
+      clearInterval(iv); done = total; $('#sb_b', b).style.width = '100%'; $('#sb_t', b).textContent = '✅ Synced';
+      $('#sb_l', b).textContent = secs.toFixed(secs < 10 ? 1 : 0) + ' s'; $('#sb_s', b).textContent = `Synced in ${secs.toFixed(secs < 10 ? 1 : 0)} s · ${n} change${n === 1 ? '' : 's'} sent · other devices’ changes downloaded`; $('#sb_n', b).innerHTML = '';
+      window.SYNCING = false; render(); setTimeout(() => b.remove(), 3500);
+    } catch (e) {
+      clearInterval(iv); b.remove(); window.SYNCING = false;
+      modal('Sync failed', `<p style="margin-top:0">${esc(e.message || e)}</p><p class="small muted">Check the internet connection, the Apps Script link and the sync key. Nothing was lost — your data is still on this device.</p>`, `<button class="btn pri" data-act="closeModal">OK</button>`);
+    }
+  });
 };
 
 </script>
