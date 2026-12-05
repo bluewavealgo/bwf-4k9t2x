@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.2.1';
+const APP_VER = '6.2.2';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7903,6 +7903,121 @@ Object.assign(ACT, {
   flPlanUse: el => { const pr = flProj(); if (!pr || !pr.loan) return; pr.loan.prepay = Object.assign({}, pr.loan.prepay || {}, { monthly: +el.dataset.m || 0, yearly: 0 }); touch(pr); save(); VIEW.keepScroll = true; rerender(); toast('Plan updated'); },
 });
 document.addEventListener('change', e => { const el = e.target; if (!el.dataset || !el.dataset.flp) return; const pr = flProj(); if (!pr || !pr.loan) return; pr.loan.prepay = pr.loan.prepay || {}; pr.loan.prepay[el.dataset.flp] = Math.max(0, +el.value || 0); touch(pr); save(); VIEW.keepScroll = true; rerender(); });
+// v6.2 — safe settings: keep slot, checked saves, persistent storage, one-window guard
+const KEEP_F = ['encPw', 'devId', 'devName'];
+let KEEP_SEEN = null, VAULT_AT = null, SAVE_ST = { ok: null, at: null, err: '' }, STORE_PERSIST = null;
+const keepGet = o => ({ encPw: (o.sync && o.sync.encPw) || '', devId: o.devId || '', devName: o.devName || '' });
+function keepSet(o, k) { o.sync = o.sync || {}; o.sync.encPw = k.encPw || ''; o.devId = k.devId || o.devId; o.devName = k.devName || ''; if (!o.devId) delete o.devId; }
+async function keepRead() {
+  const r = await IDB.get('keep'); if (!r || !KEY) return null;
+  try {
+    if (KEY.plain) return r.plain || null;
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.dec(r.iv) }, KEY, b64.dec(r.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { return null; }
+}
+async function keepWrite(k) {
+  if (!KEY) return false;
+  if (KEY.plain) return IDB.set('keep', { plain: k });
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, KEY, new TextEncoder().encode(JSON.stringify(k))));
+  return IDB.set('keep', { iv: b64.enc(iv), ct: b64.enc(ct) });
+}
+// 3-way merge: fields this window changed win; otherwise the stored slot wins (never lose a non-empty value to an empty one)
+async function keepSync() {
+  if (!S || !KEY) return;
+  const disk = await keepRead(), mem = keepGet(S.settings), seen = KEEP_SEEN || {}, out = {};
+  KEEP_F.forEach(f => {
+    const m = mem[f] || '', d = (disk && disk[f]) || '';
+    // just unlocked: the slot is the truth (vault may be older); later: what this window changed wins
+    out[f] = !KEEP_SEEN ? (d || m) : (m !== (seen[f] || '') ? m : (d || m));
+  });
+  keepSet(S.settings, out); KEEP_SEEN = Object.assign({}, out);
+  if (!disk || KEEP_F.some(f => (disk[f] || '') !== out[f])) await keepWrite(out);
+}
+
+const _unlockVault = unlockVault;
+unlockVault = async function (pin) {
+  const ok = await _unlockVault(pin); if (!ok) return ok;
+  try { const v = await IDB.get('vault'); VAULT_AT = v && v.at || null; } catch (e) { }
+  KEEP_SEEN = null;
+  try { await keepSync(); } catch (e) { }
+  try { if (navigator.storage && navigator.storage.persist) { STORE_PERSIST = await navigator.storage.persisted(); if (!STORE_PERSIST) STORE_PERSIST = await navigator.storage.persist(); } } catch (e) { }
+  try { BWF_BC && BWF_BC.postMessage({ t: 'open', id: WIN_ID }); } catch (e) { }
+  return ok;
+};
+
+const _persist = persist;
+persist = async function () {
+  if (!S || !KEY) return;
+  // another window saved after us → don't overwrite newer data
+  try {
+    const v = await IDB.get('vault');
+    if (v && v.at && VAULT_AT && v.at > VAULT_AT && !v.plain) { SAVE_ST = { ok: false, at: nowIso(), err: 'newer data saved by another window' }; staleLock(); return; }
+  } catch (e) { }
+  try { await keepSync(); } catch (e) { }
+  await _persist();
+  // read back to prove it stuck
+  try {
+    const v = await IDB.get('vault');
+    const ok = !!(v && (v.plain || v.ct)) && (!v.at || !VAULT_AT || v.at >= VAULT_AT);
+    if (ok) VAULT_AT = v.at || VAULT_AT;
+    const k = await keepRead(), kok = !!k && KEEP_F.every(f => (k[f] || '') === (keepGet(S.settings)[f] || ''));
+    SAVE_ST = { ok: ok && kok, at: nowIso(), err: ok ? (kok ? '' : 'settings slot did not save') : 'main data did not save' };
+  } catch (e) { SAVE_ST = { ok: false, at: nowIso(), err: String(e && e.message || e) }; }
+  if (SAVE_ST.ok === false) saveBanner();
+};
+function saveBanner() {
+  if ($('#savewarn')) return;
+  const b = document.createElement('div'); b.id = 'savewarn';
+  b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3)';
+  b.innerHTML = '⚠️ <b>Could not save on this device</b> (' + esc(SAVE_ST.err) + '). Don’t close the app — Sync now, then check browser storage settings. <button class="btn sm" style="margin-left:6px" onclick="this.parentNode.remove()">OK</button>';
+  document.body.appendChild(b);
+}
+function staleLock() {
+  clearTimeout(saveTimer);
+  S = null; KEY = null; KEEP_SEEN = null; try { closeModal(); } catch (e) { }
+  $('#app').innerHTML = ''; lockScreen('unlock');
+  setTimeout(() => { try { toast('BlueWave was opened in another window — locked here so nothing gets overwritten'); } catch (e) { } }, 300);
+}
+
+// one window at a time
+const WIN_ID = 'w' + Math.random().toString(36).slice(2);
+let BWF_BC = null;
+try {
+  BWF_BC = new BroadcastChannel('bwf-window');
+  BWF_BC.onmessage = e => { const m = e.data || {}; if (m.id === WIN_ID) return; if (!KEY || !S) return; if (m.t === 'hello') { const s = S; _persist().then(() => { if (S === s) staleLock(); }); } else if (m.t === 'open') { clearTimeout(saveTimer); staleLock(); } };
+  BWF_BC.postMessage({ t: 'hello', id: WIN_ID });
+} catch (e) { }
+
+// erase also clears the settings slot
+const _idbDel = IDB.del.bind(IDB);
+IDB.del = function (k) { if (k === 'vault') _idbDel('keep'); return _idbDel(k); };
+
+// rename: same name as another entry → this device takes over that entry (merges duplicates)
+ACT.devRename = () => {
+  const cur = S.settings.devName || deviceName();
+  const others = (P('me').devices || []).filter(d => !d.deleted && d.id !== devId());
+  modal('✏️ Name this device', `<div class="fld"><label>Name</label><input class="inp" id="dv_n" value="${esc(cur)}" placeholder="e.g. MSI Laptop, Android phone, iPad" list="dv_l"><datalist id="dv_l">${others.map(d => `<option value="${esc(d.name)}">`).join('')}</datalist></div><div class="small muted mt">Type or pick the <b>same name as an entry already in the list</b> and that entry becomes this device — the duplicate is removed.</div>`, `<button class="btn pri" id="dv_s">Save</button>`, { onMount: m => { $('#dv_s', m).onclick = () => {
+    const nm = $('#dv_n', m).value.trim() || deviceName();
+    const twin = others.find(d => (d.name || '').trim().toLowerCase() === nm.toLowerCase());
+    const me = P('me');
+    if (twin) { const old = me.devices.find(d => d.id === devId()); if (old) { old.deleted = true; touch(old); } S.settings.devId = twin.id; delete twin.deleted; }
+    S.settings.devName = nm; try { devTouch(); } catch (e) { } save(); closeModal(); rerender();
+    toast(twin ? 'Merged with “' + nm + '” — sync to update your other devices' : 'Saved — sync to show it on other devices');
+  }; } });
+};
+
+// sync card: device + storage line, clearer Drive label
+const _sv = VIEWS.syncup;
+VIEWS.syncup = (...a) => {
+  let h = _sv(...a); const sy = S.settings.sync;
+  h = h.replace(/<div><small>Drive copy<\/small><b>[^<]*<\/b><\/div>/, `<div><small>Google Drive copy</small><b>${sy.encPw ? '🔒 Encrypted' : '<span class="dr">🔓 Not encrypted</span>'}</b>${sy.encPw ? '' : '<small>add a password in box 3</small>'}</div>`);
+  const t = SAVE_ST.at ? new Date(SAVE_ST.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+  const line = `<div class="vrow" id="safeln"><div><small>You are on</small><b>💻 ${esc(S.settings.devName || deviceName())}</b></div><div><small>Last saved here</small><b>${SAVE_ST.ok === false ? '<span class="dr">⚠️ failed</span>' : SAVE_ST.at ? '✅ ' + t : '—'}</b></div><div><small>This device</small><b>🔒 PIN-locked</b><small>${STORE_PERSIST === true ? 'storage kept permanently' : STORE_PERSIST === false ? 'browser may clear storage' : ''}</small></div></div>`;
+  return h.replace(/(<div><small>Google Drive copy<\/small>[\s\S]*?<\/div><\/div>)/, '$1' + line);
+};
+
 </script>
 <script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(r=>{window.__swReg=r;r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){document.querySelectorAll('.toast.upd').forEach(x=>x.remove());const b=document.createElement('div');b.className='toast upd';b.innerHTML='✨ New version ready — <b>tap to update</b>';b.onclick=()=>{window.bwfApplyUpdate?window.bwfApplyUpdate():location.reload()};document.body.appendChild(b);}});});}).catch(()=>{});}</script>
 </body></html>
