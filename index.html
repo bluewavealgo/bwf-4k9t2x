@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.3.0';
+const APP_VER = '6.3.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7537,6 +7537,16 @@ function dataPasteApply(txt) {
     if (ex) { if (c === 'bills') { ['name', 'amount', 'cycle', 'cat', 'kind', 'ftype', 'provider', 'match', 'autopay', 'refNo', 'cover', 'notes', 'folders', 'policyId'].forEach(k => { if (r[k] !== undefined) ex[k] = r[k]; }); } else Object.assign(ex, r); touch(ex); }
     else me[c].push(touch(Object.assign({}, r, c === 'bills' ? { payments: r.payments || [], priceLog: [] } : {}))); n++;
   }));
+  // v6.3.1: bank account details and bank transactions in a data code (dedupes against entries already imported)
+  const accFind = (id, hint) => { const L = live(me.accounts || []); let x = L.find(a => a.id === id); if (!x && hint) { const [bk, ty] = hint.split(' '); x = L.find(a => new RegExp(bk, 'i').test(a.bank + ' ' + a.name) && new RegExp(ty, 'i').test((a.type || '') + ' ' + a.name)); } return x; };
+  (d.txns || []).forEach(r => { const ac = accFind(r.account, r.acctHint); if (ac) r.account = ac.id; delete r.acctHint; });
+  (d.accounts || []).forEach(a => { const ex = accFind(a.id, a.hint); delete a.hint; if (!ex) return; Object.keys(a).forEach(k => { if (k !== 'id' && a[k] !== undefined && a[k] !== '') ex[k] = a[k]; }); touch(ex); n++; });
+  (d.txns || []).forEach(r => {
+    me.txns = me.txns || []; if (me.txns.some(x => x.id === r.id)) return;
+    const dup = live(me.txns).find(x => x.account === r.account && x.date === r.date && x.dir === r.dir && Math.abs((+x.amount || 0) - (+r.amount || 0)) < 0.5);
+    if (dup) { ['cat', 'note', 'app', 'payee', 'ref', 'remark'].forEach(k => { if (r[k] !== undefined && !dup[k]) dup[k] = r[k]; }); if (r.flatLine) dup.flatLine = r.flatLine; touch(dup); n++; return; }
+    me.txns.push(touch(Object.assign({ source: 'code', reviewed: true, conf: 'h' }, r))); n++;
+  });
   if (d.wifeHoldings) d.wifeHoldings.forEach(r => { const w = P('wife'); w.holdings = w.holdings || []; if (!w.holdings.some(x => x.id === r.id)) { w.holdings.push(touch(r)); n++; } });
   save(); return { n, what: d.label || '' };
 }
