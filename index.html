@@ -1174,7 +1174,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ============ BlueWave Finance — core (data, rules, storage, sync) ============ */
 'use strict';
-const APP_VER = '6.3.1';
+const APP_VER = '6.3.2';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7230,7 +7230,7 @@ VIEWS.flat = () => {
     ${pr.tdsDue && Math.abs(tdsPaid - pr.tdsDue) >= 1 ? `<div class="alert ${pr.tdsSettled ? 'grn' : 'amb'} mt">${pr.tdsSettled ? '✅' : '⚖️'} <div><b>${rs(Math.abs(tdsPaid - pr.tdsDue))} ${tdsPaid > pr.tdsDue ? 'extra TDS deposited' : 'TDS short'}</b> compared with the current certificate. ${tdsPaid > pr.tdsDue ? 'It is credited to the seller’s PAN (her Form 26AS). Either she claims it back in her ITR, or you pay her the difference and the CA revises the TDS return — agree with the seller and your CA.' : 'Deposit the balance with your TAN.'}${pr.tdsSettledNote ? '<div class="muted small">' + esc(pr.tdsSettledNote) + '</div>' : ''}</div><span class="sp"></span><button class="btn sm" data-act="flSettle">${pr.tdsSettled ? 'Undo' : 'Mark settled'}</button></div>` : ''}
     <div class="small muted mt">Forms to keep: TDS challans (281), Form 27Q each quarter, Form 16A to the seller, and the LDC itself — upload them under Documents.</div></div>`;
   // loan card
-  const loanCard = ln.amount ? `<div class="card mt"><h3>🏦 Home loan <small>${esc(ln.bank || '')}${ln.type ? ' · ' + esc(ln.type) : ''}</small><span class="sp"></span><button class="btn sm ghost" data-act="flLoan">✏️ Edit</button></h3>
+  const loanCard = ln.amount ? `<div class="card mt"><h3>🏦 Home loan <small>${esc(ln.bank || '')}${ln.type ? ' · ' + esc(ln.type) : ''}</small><span class="sp"></span><button class="btn sm ghost" data-act="flLoan">✏️ Edit</button></h3>${pr.loanAcc ? `<div style="background:#fff3b0;color:#9a1b1b;border:1px solid #f5d76e;border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-weight:700">🔑 Loan A/c No. <span style="font-size:16px;letter-spacing:.5px">${esc(pr.loanAcc)}</span>${pr.loanMobile ? `<div class="small" style="font-weight:500;color:#5b4a00">Registered mobile ${esc(pr.loanMobile)}</div>` : ''}</div>` : ''}
     <div class="polf" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['Sanctioned', rs(ln.amount)], ['Rate', (ln.rate || '—') + '% ' + (ln.rateType || '')], ['EMI', rs(ln.emi || 0) + ' × ' + (ln.months || '—') + ' months'], ['Sanction date', ln.sanctionDate ? fmtDate(ln.sanctionDate) : '—']].map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('')}</div>
     <div class="small mt">${ln.disbursed ? `✅ Disbursed${ln.disbursedOn ? ' on ' + fmtDate(ln.disbursedOn) : ''}.` : `Not disbursed yet${ln.validTill ? ' · sanction valid till <b>' + fmtDate(ln.validTill) + '</b>' : ''}.`} ${ln.emiStart ? 'EMI from ' + fmtDate(ln.emiStart) + '.' : ''}</div>
     ${ln.disbursed && !live(P('me').bills).some(b => b.flatEmi) ? `<button class="btn sm pri mt" data-act="flEmi">＋ Add the EMI as a fixed payment</button>` : ''}</div>` : '';
